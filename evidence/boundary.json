@@ -3,10 +3,11 @@
   "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
   "target": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
   "spec": "cohort-136",
-  "policy_hash": "0x5231b06281f57b87b3014bc0182a617c4fdc67a6e5555f8295dd2fc2403e8639",
+  "policy_hash": "0x394758418eb9f16f5522963ac9c5d4855371251718abdd45d072fa056964abea",
   "broadcast": true,
   "captured_at_broadcast": {
     "captured_at": "2026-12-15T13:55:47+0800 (before signing, block 34681936)",
+    "historical": true,
     "sender": "0xb0d09167bb230b315a38127f0bec0a041af764d3",
     "nonce": 2,
     "gas_price_wei": 10000000000,
@@ -78,10 +79,11 @@
         },
         "agree": true
       }
-    }
+    },
+    "note": "Decisions were made with generator 1.1.0. The spec is unchanged, so the decisions are the same policy; only the hash and generator version have moved since."
   },
   "re_read_after_inclusion": {
-    "read_at": "2026-12-15T14:51:54+0800",
+    "read_at": "2026-12-15T15:01:41+0800",
     "block": 34681937,
     "sender_balance_wei": "19951601000000000",
     "remaining_budget_wei": "17000000000000000",
@@ -112,5 +114,5 @@
     ]
   },
   "outcome": "INCLUDED",
-  "policy_hash_note": "The transaction was broadcast before POLICY_HASH began binding the generator version, and again before the last generator bump. The spec is unchanged; only the hash domain and the generator version moved."
+  "policy_hash_note": "Historical receipt: broadcast with generator 1.1.0, before POLICY_HASH bound the generator version. Spec unchanged; only the hash domain and version moved."
 }

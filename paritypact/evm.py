@@ -14,6 +14,7 @@ from eth_utils import keccak, to_checksum_address
 from web3 import EthereumTesterProvider, Web3
 
 from . import compiler
+from .numbers import UINT64_MAX, UINT256_MAX, to_uint
 
 SOLC_VERSION = "0.8.20"
 CONTRACTS_DIR = Path(__file__).resolve().parent.parent / "contracts"
@@ -78,24 +79,9 @@ def compile_contract(spec: Dict[str, Any], source: Optional[str] = None) -> Dict
     }
 
 
-UINT256_MAX = 2**256 - 1
-UINT64_MAX = 2**64 - 1
-
-
 def _num(value: Any, maximum: int = UINT256_MAX) -> int:
-    """An int from a JSON int, a decimal string or a 0x-prefixed hex string.
-
-    Raises ValueError when the value cannot be encoded in the ABI type it belongs to, the
-    same rule the guard applies, so the encoder never silently truncates.
-    """
-    if isinstance(value, int) and not isinstance(value, bool):
-        result = value
-    else:
-        text = str(value).strip()
-        result = int(text, 16) if text.lower().startswith("0x") else int(text, 10)
-    if result < 0 or result > maximum:
-        raise ValueError(f"out of range for the ABI type: {value!r}")
-    return result
+    """The shared validator, so the encoder never silently truncates a number."""
+    return to_uint(value, "context", maximum)
 
 
 def ctx_tuple(ctx: Dict[str, Any]) -> Tuple:

@@ -522,12 +522,12 @@ def _injected_module(spec: Dict[str, Any], inject: str):
             "    if remaining == 0 or remaining <= reserve:",
         ),
         "gas_cap_off_by_one": (
-            '    if _uint(ctx["gas_limit"], "gas_limit", UINT64_MAX) > gas_cap:',
-            '    if _uint(ctx["gas_limit"], "gas_limit", UINT64_MAX) >= gas_cap:',
+            '    if to_uint(ctx["gas_limit"], "gas_limit", UINT64_MAX) > gas_cap:',
+            '    if to_uint(ctx["gas_limit"], "gas_limit", UINT64_MAX) >= gas_cap:',
         ),
         "price_cap_off_by_one": (
-            '    if _uint(ctx["max_fee_per_gas"], "max_fee_per_gas") > MAX_GAS_PRICE_WEI:',
-            '    if _uint(ctx["max_fee_per_gas"], "max_fee_per_gas") >= MAX_GAS_PRICE_WEI:',
+            '    if to_uint(ctx["max_fee_per_gas"], "max_fee_per_gas") > MAX_GAS_PRICE_WEI:',
+            '    if to_uint(ctx["max_fee_per_gas"], "max_fee_per_gas") >= MAX_GAS_PRICE_WEI:',
         ),
     }
     if inject not in patches:

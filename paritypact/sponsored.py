@@ -17,6 +17,8 @@ import rlp
 from eth_keys import keys
 from eth_utils import keccak
 
+from .numbers import UINT64_MAX, UINT256_MAX, to_uint
+
 TX_TYPE = 0x53
 
 
@@ -64,6 +66,14 @@ def sign(
     access_list: Sequence[Dict[str, Any]] = (),
 ) -> Dict[str, Any]:
     """Return {raw, hash, sender} for a sponsored transaction."""
+    # The signer refuses anything the guard or the encoder would refuse.
+    chain_id = to_uint(chain_id, "chain_id")
+    nonce = to_uint(nonce, "nonce", UINT64_MAX)
+    max_priority_fee_per_gas = to_uint(max_priority_fee_per_gas, "max_priority_fee_per_gas")
+    max_fee_per_gas = to_uint(max_fee_per_gas, "max_fee_per_gas")
+    gas_limit = to_uint(gas_limit, "gas_limit", UINT64_MAX)
+    value = to_uint(value, "value")
+
     key = keys.PrivateKey(_to_bytes(private_key))
     payload = [
         _int(chain_id),

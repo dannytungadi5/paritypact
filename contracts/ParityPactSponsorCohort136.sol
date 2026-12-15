@@ -43,9 +43,11 @@ contract ParityPactSponsorCohort136 is ISponsor {
         MalformedContext
     }
 
-    /// @notice keccak256 of the canonical spec. The generated guard embeds the same value.
-    bytes32 public constant POLICY_HASH = 0x5231b06281f57b87b3014bc0182a617c4fdc67a6e5555f8295dd2fc2403e8639;
-    string public constant GENERATOR_VERSION = "1.2.0";
+    /// @notice keccak256 over the canonical spec and the generator version. The generated
+    ///         guard embeds the same value; two artifacts from different generator versions
+    ///         cannot share it.
+    bytes32 public constant POLICY_HASH = 0x394758418eb9f16f5522963ac9c5d4855371251718abdd45d072fa056964abea;
+    string public constant GENERATOR_VERSION = "1.3.0";
 
     uint256 public constant CHAIN_ID = 688689;
     uint256 public constant MAX_GAS_PRICE_WEI = 20000000000;

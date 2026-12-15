@@ -1,7 +1,7 @@
 {
   "spec": "cohort-136",
   "spec_path": "spec/cohort-136.yaml",
-  "policy_hash": "0x5231b06281f57b87b3014bc0182a617c4fdc67a6e5555f8295dd2fc2403e8639",
+  "policy_hash": "0x394758418eb9f16f5522963ac9c5d4855371251718abdd45d072fa056964abea",
   "cases": 10000,
   "parity_cases": 9568,
   "guard_only_cases": 432,
@@ -12,7 +12,7 @@
   "approved": 2611,
   "denied": 7389,
   "contract_engine": "solc 0.8.20 + eth-tester (py-evm), eth_call",
-  "duration_seconds": 55.52,
+  "duration_seconds": 56.01,
   "by_category": [
     {
       "category": "valid_accept",

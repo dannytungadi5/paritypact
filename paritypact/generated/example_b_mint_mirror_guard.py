@@ -6,8 +6,10 @@ the Solidity contract in contracts/ParityPactSponsorExampleBMintMirror.sol.
 """
 
 POLICY_NAME = "example-b-mint-mirror"
-POLICY_HASH = "0xba730c247fc46a2eb6150409f3bbb1c52d92f76ea81a726beb03db4a66b50342"
-GENERATOR_VERSION = "1.2.0"
+POLICY_HASH = "0x80f95c3b8977ec239dc4105dd5e3c30664084a627106175335c27526f387fe06"
+GENERATOR_VERSION = "1.3.0"
+
+from paritypact.numbers import UINT64_MAX, UINT256_MAX, to_uint
 CHAIN_ID = 688689
 MAX_GAS_PRICE_WEI = 15000000000
 DEFAULT_MAX_GAS_LIMIT = 120000
@@ -79,32 +81,6 @@ def _addr(value):
     return int(text, 16)
 
 
-UINT256_MAX = 2**256 - 1
-UINT64_MAX = 2**64 - 1
-
-
-def _uint(value, field, maximum=UINT256_MAX):
-    """A number as an int, checked against the ABI type it will be encoded as.
-
-    Accepts a JSON int, a decimal string or a 0x-prefixed hex string. Anything that
-    does not fit the field's ABI type is MalformedContext, because the node could
-    never encode it."""
-    if isinstance(value, bool):
-        raise ValueError(field)
-    if isinstance(value, int):
-        result = value
-    elif isinstance(value, str):
-        text = value.strip()
-        if not text:
-            raise ValueError(field)
-        result = int(text, 16) if text.lower().startswith("0x") else int(text, 10)
-    else:
-        raise ValueError(field)
-    if result < 0 or result > maximum:
-        raise ValueError(field)
-    return result
-
-
 def _selector(data):
     """First four bytes of calldata as an int, or None when the call is too short."""
     if data is None:
@@ -146,12 +122,15 @@ def evaluate(ctx, state, msg_sender):
 def _evaluate(ctx, state, msg_sender):
     sender = _addr(ctx["sender"])
     remaining = state.remaining_wei.get(sender, state.default_wei)
-    if msg_sender is None:
-        return (SENDER_MISMATCH, 0, remaining)
-
-    if state.expired or _uint(state.now, "now") >= EXPIRES_AT:
+    # Every numeric field is validated against its ABI type before any policy check.
+    to_uint(ctx["nonce"], "nonce", UINT64_MAX)
+    to_uint(
+        ctx.get("effective_priority_fee_per_gas", ctx.get("effectivePriorityFeePerGas", 0)),
+        "effective_priority_fee_per_gas",
+    )
+    if state.expired or to_uint(state.now, "now") >= EXPIRES_AT:
         return (POLICY_INACTIVE, 0, remaining)
-    if _uint(ctx["chain_id"], "chain_id") != CHAIN_ID:
+    if to_uint(ctx["chain_id"], "chain_id") != CHAIN_ID:
         return (WRONG_CHAIN, 0, remaining)
     if msg_sender is None or (isinstance(msg_sender, str) and not msg_sender.strip()):
         return (SENDER_MISMATCH, 0, remaining)
@@ -165,18 +144,18 @@ def _evaluate(ctx, state, msg_sender):
     entry = ALLOWLIST.get(_addr(call["to"]))
     if entry is None:
         return (TARGET_NOT_ALLOWED, 0, remaining)
-    if _uint(call.get("value", 0) or 0, "value") != 0:
+    if to_uint(call.get("value", 0) or 0, "value") != 0:
         return (NON_ZERO_VALUE, 0, remaining)
     selector = _selector(call.get("data"))
     if selector is None or selector not in entry:
         return (SELECTOR_NOT_ALLOWED, 0, remaining)
     gas_cap = entry[selector]
-    if _uint(ctx["gas_limit"], "gas_limit", UINT64_MAX) > gas_cap:
+    if to_uint(ctx["gas_limit"], "gas_limit", UINT64_MAX) > gas_cap:
         return (GAS_LIMIT_TOO_HIGH, 0, remaining)
-    if _uint(ctx["max_fee_per_gas"], "max_fee_per_gas") > MAX_GAS_PRICE_WEI:
+    if to_uint(ctx["max_fee_per_gas"], "max_fee_per_gas") > MAX_GAS_PRICE_WEI:
         return (GAS_PRICE_TOO_HIGH, 0, remaining)
 
-    reserve = _uint(ctx["gas_limit"], "gas_limit", UINT64_MAX) * _uint(
+    reserve = to_uint(ctx["gas_limit"], "gas_limit", UINT64_MAX) * to_uint(
         ctx["max_fee_per_gas"], "max_fee_per_gas"
     )
     if remaining == 0 or remaining < reserve:

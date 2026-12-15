@@ -126,6 +126,16 @@ class InputFormatTests(unittest.TestCase):
             self.assertEqual(guard.reason_name(decision.reason), "SenderMismatch", signer)
 
 
+class OrderTests(unittest.TestCase):
+    def test_expiry_is_decided_before_identity(self):
+        spec = specmod.normalize(DEFAULT_SPEC)
+        guard = Guard(spec)
+        expired = ChainState.initial(spec, now=4_000_000_001, expired=True)
+        for signer in (None, "", UNLISTED):
+            decision = guard.evaluate(ctx(UNLISTED), expired, signer)
+            self.assertEqual(guard.reason_name(decision.reason), "PolicyInactive", signer)
+
+
 class RangeTests(unittest.TestCase):
     def test_numbers_outside_the_abi_range_are_refused(self):
         spec = specmod.normalize(DEFAULT_SPEC)
@@ -136,6 +146,8 @@ class RangeTests(unittest.TestCase):
             ("gas_limit", 2**64),
             ("max_fee_per_gas", 2**256),
             ("chain_id", -1),
+            ("nonce", 2**64),
+            ("effective_priority_fee_per_gas", 2**256),
         ):
             case = ctx(UNLISTED)
             case[field] = value

@@ -100,6 +100,22 @@ class VersionBindingTests(unittest.TestCase):
         self.assertIn(paritypact.GENERATOR_VERSION, compiler.emit_guard(spec, digest))
 
 
+class SignerValidationTests(unittest.TestCase):
+    def test_the_signer_refuses_out_of_range_fields(self):
+        from paritypact.sponsored import sign
+
+        base = dict(
+            chain_id=688689, nonce=1, max_fee_per_gas=10**9, gas_limit=100000,
+            to="0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+            payer="0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        )
+        key = "0x" + "11" * 32
+        sign(key, **base)  # in range
+        for override in ({"nonce": 2**64}, {"gas_limit": 2**64}, {"max_fee_per_gas": 2**256}, {"value": 2**256}):
+            with self.assertRaises(ValueError, msg=str(override)):
+                sign(key, **{**base, **override})
+
+
 class EncoderTests(unittest.TestCase):
     def test_signature_matches_a_known_transaction(self):
         """The Python signer reproduces the reference kit's transaction hash byte for byte."""

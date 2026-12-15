@@ -1,6 +1,6 @@
 {
   "spec": "cohort-136",
-  "policy_hash": "0xd2178a6fd049e50e541c9ba98901a1d2a5fa1a8bee392f20c2ecdb79874e5c37",
+  "policy_hash": "0x394758418eb9f16f5522963ac9c5d4855371251718abdd45d072fa056964abea",
   "approved": false,
   "reason": "GasLimitTooHigh",
   "reason_code": 7,

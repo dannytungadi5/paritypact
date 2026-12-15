@@ -43,9 +43,11 @@ contract ParityPactSponsorExampleBMintMirror is ISponsor {
         MalformedContext
     }
 
-    /// @notice keccak256 of the canonical spec. The generated guard embeds the same value.
-    bytes32 public constant POLICY_HASH = 0xba730c247fc46a2eb6150409f3bbb1c52d92f76ea81a726beb03db4a66b50342;
-    string public constant GENERATOR_VERSION = "1.2.0";
+    /// @notice keccak256 over the canonical spec and the generator version. The generated
+    ///         guard embeds the same value; two artifacts from different generator versions
+    ///         cannot share it.
+    bytes32 public constant POLICY_HASH = 0x80f95c3b8977ec239dc4105dd5e3c30664084a627106175335c27526f387fe06;
+    string public constant GENERATOR_VERSION = "1.3.0";
 
     uint256 public constant CHAIN_ID = 688689;
     uint256 public constant MAX_GAS_PRICE_WEI = 15000000000;

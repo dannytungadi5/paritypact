@@ -1,7 +1,7 @@
 {
   "spec": "example-b-mint-mirror",
   "spec_path": "spec/example-b-mint-mirror.yaml",
-  "policy_hash": "0xba730c247fc46a2eb6150409f3bbb1c52d92f76ea81a726beb03db4a66b50342",
+  "policy_hash": "0x80f95c3b8977ec239dc4105dd5e3c30664084a627106175335c27526f387fe06",
   "cases": 10000,
   "parity_cases": 9586,
   "guard_only_cases": 414,
@@ -12,7 +12,7 @@
   "approved": 2901,
   "denied": 7099,
   "contract_engine": "solc 0.8.20 + eth-tester (py-evm), eth_call",
-  "duration_seconds": 61.21,
+  "duration_seconds": 61.19,
   "by_category": [
     {
       "category": "valid_accept",

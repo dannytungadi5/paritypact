@@ -7,8 +7,8 @@ Every number below comes from a run that is in `evidence/` and can be repeated w
 command next to it. Nothing here was measured twice or rounded up.
 
 Policy under test: `spec/cohort-136.yaml`
-Policy hash: `0x5231b06281f57b87b3014bc0182a617c4fdc67a6e5555f8295dd2fc2403e8639`
-Generator version `1.2.0`, bound into that hash. The same value is embedded in
+Policy hash: `0x394758418eb9f16f5522963ac9c5d4855371251718abdd45d072fa056964abea`
+Generator version `1.3.0`, bound into that hash. The same value is embedded in
 `contracts/ParityPactSponsorCohort136.sol` and in `paritypact/generated/cohort_136_guard.py`,
 and the harness refuses to run when the contract and the guard report different hashes.
 
@@ -165,8 +165,10 @@ guard decision `Approved`, sponsor preview `Approved`.
 | `QuotaReserved` log | reserved 3000000000000000 wei, remaining 17000000000000000 wei |
 | Re-read at block 34681937 | remaining budget 17000000000000000 wei |
 
-The transaction was broadcast before `POLICY_HASH` began binding the generator version. The spec
-is unchanged; only the hash domain moved. That is recorded in the evidence file.
+The receipt is historical: it was broadcast with generator 1.1.0, before `POLICY_HASH` bound the
+generator version, and the evidence file labels it as such. The spec is unchanged, so the
+decision is the same policy; only the hash domain and the generator version have moved since.
+The preflight evidence next to it was regenerated at the current version.
 
 ### 2b. Boundary declined: `gasLimit` one above the cap, stopped before signing
 

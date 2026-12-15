@@ -45,13 +45,19 @@ def _hex_bytes(value: Any) -> bytes:
     return bytes.fromhex(text)
 
 
-def compile_contract(spec: Dict[str, Any]) -> Dict[str, Any]:
-    """Compile the generated contract for this spec."""
+def compile_contract(spec: Dict[str, Any], source: Optional[str] = None) -> Dict[str, Any]:
+    """Compile the generated contract for this spec.
+
+    `source` lets a caller compile a spec that has not been written to contracts/ yet,
+    which is what the tests do for throwaway policies.
+    """
     ensure_solc()
     name = compiler.contract_name(spec)
+    if source is None:
+        source = (CONTRACTS_DIR / f"{name}.sol").read_text()
     sources = {
         "ISponsor.sol": {"content": (CONTRACTS_DIR / "ISponsor.sol").read_text()},
-        f"{name}.sol": {"content": (CONTRACTS_DIR / f"{name}.sol").read_text()},
+        f"{name}.sol": {"content": source},
     }
     output = solcx.compile_standard(
         {
@@ -96,9 +102,9 @@ def ctx_tuple(ctx: Dict[str, Any]) -> Tuple:
 class LocalChain:
     """One deployed instance of the generated contract on an in-process EVM."""
 
-    def __init__(self, spec: Dict[str, Any]):
+    def __init__(self, spec: Dict[str, Any], solidity_source: Optional[str] = None):
         self.spec = spec
-        self.artifact = compile_contract(spec)
+        self.artifact = compile_contract(spec, solidity_source)
         self.w3 = Web3(EthereumTesterProvider())
         self.owner = self.w3.eth.accounts[0]
         factory = self.w3.eth.contract(

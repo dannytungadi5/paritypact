@@ -7,149 +7,178 @@
   "injected_fault": null,
   "mismatches": 0,
   "unexpected_decisions": 0,
-  "approved": 2857,
-  "denied": 7143,
+  "approved": 2818,
+  "denied": 7182,
   "contract_engine": "solc 0.8.20 + eth-tester (py-evm), eth_call",
-  "duration_seconds": 59.45,
+  "duration_seconds": 65.72,
   "by_category": [
     {
       "category": "valid_accept",
-      "cases": 1062,
-      "approved": 1062,
+      "cases": 889,
+      "approved": 889,
       "denied": 0,
       "mismatches": 0
     },
     {
       "category": "target_not_allowed",
-      "cases": 708,
+      "cases": 593,
       "approved": 0,
-      "denied": 708,
+      "denied": 593,
       "mismatches": 0
     },
     {
       "category": "selector_wrong",
-      "cases": 708,
+      "cases": 593,
       "approved": 0,
-      "denied": 708,
+      "denied": 593,
       "mismatches": 0
     },
     {
       "category": "gas_limit_at_cap",
-      "cases": 708,
-      "approved": 708,
+      "cases": 593,
+      "approved": 593,
       "denied": 0,
       "mismatches": 0
     },
     {
       "category": "gas_limit_over_cap",
-      "cases": 708,
+      "cases": 593,
       "approved": 0,
-      "denied": 708,
+      "denied": 593,
       "mismatches": 0
     },
     {
       "category": "gas_price_at_cap",
-      "cases": 531,
-      "approved": 531,
+      "cases": 444,
+      "approved": 444,
       "denied": 0,
       "mismatches": 0
     },
     {
       "category": "gas_price_over_cap",
-      "cases": 531,
+      "cases": 444,
       "approved": 0,
-      "denied": 531,
+      "denied": 444,
       "mismatches": 0
     },
     {
       "category": "quota_exhausted",
-      "cases": 708,
+      "cases": 593,
       "approved": 0,
-      "denied": 708,
+      "denied": 593,
       "mismatches": 0
     },
     {
       "category": "quota_exact",
-      "cases": 531,
-      "approved": 531,
+      "cases": 444,
+      "approved": 444,
       "denied": 0,
       "mismatches": 0
     },
     {
       "category": "quota_one_wei_short",
-      "cases": 531,
+      "cases": 444,
       "approved": 0,
-      "denied": 531,
+      "denied": 444,
       "mismatches": 0
     },
     {
       "category": "expired",
-      "cases": 708,
+      "cases": 593,
       "approved": 0,
-      "denied": 708,
+      "denied": 593,
       "mismatches": 0
     },
     {
       "category": "sender_mismatch",
-      "cases": 442,
+      "cases": 370,
       "approved": 0,
-      "denied": 442,
+      "denied": 370,
       "mismatches": 0
     },
     {
       "category": "wrong_chain",
-      "cases": 354,
+      "cases": 296,
       "approved": 0,
-      "denied": 354,
+      "denied": 296,
       "mismatches": 0
     },
     {
       "category": "multi_call",
-      "cases": 265,
+      "cases": 222,
       "approved": 0,
-      "denied": 265,
+      "denied": 222,
       "mismatches": 0
     },
     {
       "category": "empty_calls",
-      "cases": 177,
+      "cases": 148,
       "approved": 0,
-      "denied": 177,
+      "denied": 148,
       "mismatches": 0
     },
     {
       "category": "short_calldata",
-      "cases": 265,
+      "cases": 222,
       "approved": 0,
-      "denied": 265,
+      "denied": 222,
+      "mismatches": 0
+    },
+    {
+      "category": "default_quota_accept",
+      "cases": 444,
+      "approved": 444,
+      "denied": 0,
+      "mismatches": 0
+    },
+    {
+      "category": "default_quota_exhausted",
+      "cases": 444,
+      "approved": 0,
+      "denied": 444,
+      "mismatches": 0
+    },
+    {
+      "category": "registered_zero",
+      "cases": 296,
+      "approved": 0,
+      "denied": 296,
+      "mismatches": 0
+    },
+    {
+      "category": "nonzero_value",
+      "cases": 444,
+      "approved": 0,
+      "denied": 444,
       "mismatches": 0
     },
     {
       "category": "mixed_random",
-      "cases": 709,
-      "approved": 25,
-      "denied": 684,
+      "cases": 595,
+      "approved": 4,
+      "denied": 591,
       "mismatches": 0
     },
     {
       "category": "mixed_random_expired",
-      "cases": 354,
+      "cases": 296,
       "approved": 0,
-      "denied": 354,
+      "denied": 296,
       "mismatches": 0
     }
   ],
   "by_reason": {
-    "Approved": 2857,
-    "GasLimitTooHigh": 733,
-    "GasPriceTooHigh": 545,
-    "NotSingleCall": 471,
-    "PolicyInactive": 1062,
-    "QuotaExhausted": 1276,
-    "SelectorNotAllowed": 1175,
-    "SenderMismatch": 442,
-    "TargetNotAllowed": 1011,
-    "WrongChain": 428
+    "Approved": 2818,
+    "GasLimitTooHigh": 600,
+    "GasPriceTooHigh": 454,
+    "NonZeroValue": 552,
+    "NotSingleCall": 396,
+    "PolicyInactive": 889,
+    "QuotaExhausted": 1792,
+    "SelectorNotAllowed": 917,
+    "SenderMismatch": 370,
+    "TargetNotAllowed": 851,
+    "WrongChain": 361
   },
   "mismatch_examples": [],
   "unexpected_examples": []

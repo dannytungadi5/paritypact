@@ -29,6 +29,7 @@ EXTRAS = {
     "tiny": "0xE000000000000000000000000000000000000003",
     "unknown": "0xE000000000000000000000000000000000000004",
     "alt": "0xE000000000000000000000000000000000000005",
+    "default": "0xE000000000000000000000000000000000000006",
 }
 
 GWEI = 1_000_000_000
@@ -51,6 +52,10 @@ RECIPES: Tuple[Tuple[str, int, str], ...] = (
     ("multi_call", 3, "NotSingleCall"),
     ("empty_calls", 2, "NotSingleCall"),
     ("short_calldata", 3, "SelectorNotAllowed"),
+    ("default_quota_accept", 6, "Approved"),
+    ("default_quota_exhausted", 6, "QuotaExhausted"),
+    ("registered_zero", 4, "QuotaExhausted"),
+    ("nonzero_value", 6, "NonZeroValue"),
     ("mixed_random", 8, "any"),
     ("mixed_random_expired", 4, "any"),
 )
@@ -79,11 +84,20 @@ class CaseBuilder:
         self.quotas[int(EXTRAS["tiny"], 16)] = 1
         self.quotas[int(EXTRAS["unknown"], 16)] = 0
         self.quotas[int(EXTRAS["alt"], 16)] = self.exact_quota * 3
+        # A sender nobody ever configures: it must fall back to the spec's default quota,
+        # on the contract and in the guard, or the two disagree.
+        self.default_sender = int(EXTRAS["default"], 16)
+        self.default_wei = int(spec["quotas"]["default_wei"])
+        self.listed_zero = [
+            int(address, 16)
+            for address, amount in spec["quotas"]["per_sender"].items()
+            if int(amount) == 0
+        ]
 
         # The richest spec sender, used whenever a recipe must get past the quota check.
         self.rich = max(self.quotas.items(), key=lambda item: item[1])[0]
         self.zero = int(EXTRAS["unknown"], 16)
-        self.senders = list(self.quotas)
+        self.senders = list(self.quotas) + [self.default_sender]
 
         self.other_targets = [
             "0x" + "5a" * 20,
@@ -178,6 +192,32 @@ class CaseBuilder:
             over = self.cap_price + rng.choice([1, 2, GWEI])
             return self._ctx(rich, [ok_call], rng.randint(21_000, cap), over), rich, "active"
 
+        if category == "default_quota_accept":
+            sender = self._addr(self.default_sender)
+            call = {"to": self.entry["target"], "data": self._data(self.entry["selector"])}
+            gas_limit = min(100_000, self.entry_cap)
+            max_fee = max(1, self.default_wei // gas_limit)
+            return self._ctx(sender, [call], gas_limit, max_fee), sender, "active"
+
+        if category == "default_quota_exhausted":
+            sender = self._addr(self.default_sender)
+            call = {"to": self.entry["target"], "data": self._data(self.entry["selector"])}
+            max_fee = min(self.cap_price, self.default_wei // self.entry_cap + 1)
+            return self._ctx(sender, [call], self.entry_cap, max(1, max_fee)), sender, "active"
+
+        if category == "registered_zero":
+            sender = self._addr(self.listed_zero[0]) if self.listed_zero else self._addr(self.zero)
+            call = {"to": self.entry["target"], "data": self._data(self.entry["selector"])}
+            return self._ctx(sender, [call], rng.randint(21_000, self.entry_cap), GWEI), sender, "active"
+
+        if category == "nonzero_value":
+            call = {
+                "to": entry["target"],
+                "data": self._data(entry["selector"]),
+                "value": rng.choice([1, 10**15, 10**18]),
+            }
+            return self._ctx(rich, [call], rng.randint(21_000, cap), GWEI), rich, "active"
+
         if category == "quota_exhausted":
             sender = rng.choice([self._addr(self.zero), self._addr(int(EXTRAS["tiny"], 16))])
             return self._ctx(sender, [ok_call], rng.randint(21_000, cap), GWEI), sender, "active"
@@ -253,11 +293,12 @@ def phase_is_expired_category(category: str) -> bool:
     return category in ("expired", "mixed_random_expired")
 
 
-def plan_cases(cases: int) -> List[Tuple[str, str]]:
+def plan_cases(cases: int, skip=()) -> List[Tuple[str, str]]:
     """Spread the run over the recipes."""
-    total_share = sum(share for _, share, _ in RECIPES)
+    recipes = [recipe for recipe in RECIPES if recipe[0] not in skip]
+    total_share = sum(share for _, share, _ in recipes)
     plan: List[Tuple[str, str]] = []
-    for name, share, expect in RECIPES:
+    for name, share, expect in recipes:
         count = int(round(cases * share / total_share))
         plan.extend([(name, expect)] * count)
     # Trim or pad on the random recipe so the total is exactly `cases`.
@@ -309,7 +350,10 @@ def run(
         default_wei=int(spec["quotas"]["default_wei"]),
     )
 
-    plan = plan_cases(cases)
+    # A default quota of zero cannot approve anything, so the accept recipe only makes
+    # sense for a spec whose default is non-zero.
+    skip = () if builder.default_wei > 0 else ("default_quota_accept",)
+    plan = plan_cases(cases, skip=skip)
     # Expired cases run last, after the chain has been moved past the deadline.
     plan.sort(key=lambda item: item[0] in ("expired", "mixed_random_expired"))
 

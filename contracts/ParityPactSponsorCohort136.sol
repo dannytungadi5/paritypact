@@ -11,13 +11,15 @@ import {ISponsor} from "./ISponsor.sol";
  * paritypact/generated/cohort_136_guard.py runs the same list:
  *   1. PolicyInactive: the policy is closed: the expiry latch is set, or the deadline has passed
  *   2. WrongChain: ctx.chainId is not the chain the spec targets
- *   3. SenderMismatch: ctx.sender is not the account signing the transaction
+ *   3. SenderMismatch: ctx.sender is not the verified signing account
  *   4. NotSingleCall: a sponsored transaction must carry exactly one call
  *   5. TargetNotAllowed: the call target is not on the allowlist
  *   6. SelectorNotAllowed: the target is allowlisted but this selector is not
  *   7. GasLimitTooHigh: ctx.gasLimit exceeds the gas cap for this entry
  *   8. GasPriceTooHigh: ctx.maxFeePerGas exceeds the spec gas-price cap
  *   9. QuotaExhausted: the sender quota cannot cover gasLimit * maxFeePerGas
+ *   10. NonZeroValue: a sponsored call must not carry native value
+ *   11. MalformedContext: the context is not a well formed PaymentContext
  *
  * willPay reads only its own storage and the spec constants. It never reads
  * block.timestamp, block.number or blockhash and makes no external call, so every
@@ -36,7 +38,9 @@ contract ParityPactSponsorCohort136 is ISponsor {
         SelectorNotAllowed,
         GasLimitTooHigh,
         GasPriceTooHigh,
-        QuotaExhausted
+        QuotaExhausted,
+        NonZeroValue,
+        MalformedContext
     }
 
     /// @notice keccak256 of the canonical spec. The generated guard embeds the same value.
@@ -46,12 +50,16 @@ contract ParityPactSponsorCohort136 is ISponsor {
     uint256 public constant MAX_GAS_PRICE_WEI = 20000000000;
     uint256 public constant DEFAULT_MAX_GAS_LIMIT = 300000;
     uint256 public constant EXPIRES_AT = 1798761600;
+    uint256 public constant DEFAULT_QUOTA_WEI = 0;
 
     address public immutable owner;
     /// @notice Set once by expire() after EXPIRES_AT. willPay only ever reads this flag.
     bool public expired;
     /// @notice Upfront reservation left for each sender, in wei.
     mapping(address => uint256) public remainingWei;
+    /// @notice True once a sender's quota has been set explicitly. Senders that were never
+    ///         set fall back to DEFAULT_QUOTA_WEI, the same rule the guard applies.
+    mapping(address => bool) public quotaTouched;
 
     event QuotaReserved(address indexed sender, uint64 indexed nonce, uint256 reservedWei, uint256 remainingWei);
     event QuotaSet(address indexed sender, uint256 remainingWei);
@@ -65,8 +73,11 @@ contract ParityPactSponsorCohort136 is ISponsor {
         // Initial quota from the spec. Senders that are not listed start at
         // quotas.default_wei = 0.
         remainingWei[0x6f079e465b5E2C1264556A5e896CB6b1aa4B1327] = 10000000000000000;
+        quotaTouched[0x6f079e465b5E2C1264556A5e896CB6b1aa4B1327] = true;
         remainingWei[0xB0d09167Bb230b315A38127f0bec0a041Af764D3] = 20000000000000000;
+        quotaTouched[0xB0d09167Bb230b315A38127f0bec0a041Af764D3] = true;
         remainingWei[0xe0940288dB7ea5Fe59B0a5000444Dac08Bbe0C80] = 0;
+        quotaTouched[0xe0940288dB7ea5Fe59B0a5000444Dac08Bbe0C80] = true;
     }
 
     modifier onlyOwner() {
@@ -82,6 +93,7 @@ contract ParityPactSponsorCohort136 is ISponsor {
         if (reason != Reason.Approved) return false;
         uint256 remaining = availableWei - reserveWei;
         remainingWei[msg.sender] = remaining;
+        quotaTouched[msg.sender] = true;
         emit QuotaReserved(msg.sender, ctx.nonce, reserveWei, remaining);
         return true;
     }
@@ -111,7 +123,14 @@ contract ParityPactSponsorCohort136 is ISponsor {
     /// @notice Sets a sender's remaining quota. Owner-only: quota is configuration, not policy.
     function setQuota(address sender, uint256 remaining) external onlyOwner {
         remainingWei[sender] = remaining;
+        quotaTouched[sender] = true;
         emit QuotaSet(sender, remaining);
+    }
+
+    /// @notice Quota a sender has left: their own value once set, otherwise the spec default.
+    function remainingOf(address sender) public view returns (uint256) {
+        if (quotaTouched[sender]) return remainingWei[sender];
+        return DEFAULT_QUOTA_WEI;
     }
 
     function _evaluate(PaymentContext calldata ctx, address signer)
@@ -119,7 +138,7 @@ contract ParityPactSponsorCohort136 is ISponsor {
         view
         returns (Reason reason, uint256 reserveWei, uint256 availableWei)
     {
-        availableWei = remainingWei[ctx.sender];
+        availableWei = remainingOf(ctx.sender);
         if (expired) return (Reason.PolicyInactive, 0, availableWei);
         if (ctx.chainId != CHAIN_ID) return (Reason.WrongChain, 0, availableWei);
         if (ctx.sender != signer) return (Reason.SenderMismatch, 0, availableWei);
@@ -137,6 +156,7 @@ contract ParityPactSponsorCohort136 is ISponsor {
             }
         }
         if (!targetKnown) return (Reason.TargetNotAllowed, 0, availableWei);
+        if (call_.value != 0) return (Reason.NonZeroValue, 0, availableWei);
         if (!selectorKnown) return (Reason.SelectorNotAllowed, 0, availableWei);
         if (uint256(ctx.gasLimit) > gasCap) return (Reason.GasLimitTooHigh, 0, availableWei);
         if (ctx.maxFeePerGas > MAX_GAS_PRICE_WEI) return (Reason.GasPriceTooHigh, 0, availableWei);

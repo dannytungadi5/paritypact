@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from eth_abi import decode as abi_decode, encode as abi_encode
 from eth_utils import keccak
 
-from paritypact import evm, spec as specmod
+from paritypact import evm, reference, spec as specmod
 from paritypact.guard import ChainState, Guard
 from paritypact.rpc import Rpc
 from paritypact.sponsored import sign
@@ -37,17 +37,9 @@ CHALLENGE_SPONSOR = "0xfa219F1493D5ee63cEbC266327E40F0A299D431B"
 REFERENCE_APP = "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983"
 RUN_SELECTOR = "0xa444f5e9"
 
-# ChallengeSponsor's own Decision enum, in declaration order.
-THEIR_DECISIONS = [
-    "Approved", "Paused", "WrongChain", "SenderMismatch", "NotSingleCall",
-    "WrongTarget", "NonZeroValue", "WrongSelector", "GasLimitTooHigh", "InsufficientBudget",
-]
-NAME_MAP = {
-    "Approved": "Approved", "Paused": "PolicyInactive", "WrongChain": "WrongChain",
-    "SenderMismatch": "SenderMismatch", "NotSingleCall": "NotSingleCall",
-    "WrongTarget": "TargetNotAllowed", "WrongSelector": "SelectorNotAllowed",
-    "GasLimitTooHigh": "GasLimitTooHigh", "InsufficientBudget": "QuotaExhausted",
-}
+# The reference sponsor's Decision enum lives in paritypact/reference.py.
+THEIR_DECISIONS = reference.REFERENCE_ENUM
+NAME_MAP = reference.REFERENCE_TO_OUR
 CHECKPAYMENT_SELECTOR = keccak(text=f"checkPayment({evm.PAYMENT_CONTEXT_TYPE})")[:4]
 QUOTA_RESERVED_TOPIC = "0x" + keccak(text="QuotaReserved(address,uint64,uint256,uint256)").hex()
 
@@ -134,7 +126,7 @@ def main() -> int:
     results = {}
     for label, gas_limit in (("accepted", args.gas_cap), ("declined", args.gas_cap + 1)):
         ctx = build_ctx(sender, nonce, gas_limit, gas_price, data)
-        decision = guard.evaluate(ctx, state)
+        decision = guard.evaluate(ctx, state, sender)
         sponsor = ask_sponsor(rpc, ctx)
         results[label] = {
             "ctx": ctx,

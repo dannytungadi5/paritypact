@@ -7,6 +7,9 @@
   "reason_text": "ctx.gasLimit exceeds the gas cap for this entry",
   "reserve_wei": 0,
   "remaining_wei": 17000000000000000,
+  "signer": "0xb0d09167bb230b315a38127f0bec0a041af764d3",
+  "signer_source": "ctx.sender (assumed, not verified)",
+  "reference_enum": "GasLimitTooHigh",
   "environment": {
     "checks": [
       {
@@ -32,11 +35,11 @@
       {
         "check": "sponsor_agrees_with_guard",
         "pass": true,
-        "detail": "the deployed sponsor's own preview says 8"
+        "detail": "sponsor preview is enum index 8, which maps to GasLimitTooHigh; the guard said GasLimitTooHigh"
       }
     ],
     "all_pass": true,
     "failed": []
   },
-  "sponsor_preview_reason_code": "8"
+  "sponsor_preview_enum_index": 8
 }

@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from . import compiler, fuzz, reasons as R, spec as specmod
+from . import compiler, fuzz, reasons as R, reference, spec as specmod
 from .guard import ChainState, Guard
 
 DEFAULT_SPECS = (
@@ -88,7 +88,7 @@ def _load_state(args, spec: Dict[str, Any], ctx: Dict[str, Any]) -> ChainState:
                 continue
         padded = ctx["sender"][2:].rjust(64, "0")
         remaining = 0
-        for getter in ("remainingWei(address)", "remainingBudgetWei(address)"):
+        for getter in ("remainingOf(address)", "remainingWei(address)", "remainingBudgetWei(address)"):
             try:
                 remaining = read(getter, padded)
                 break
@@ -110,7 +110,8 @@ def cmd_preflight(args) -> int:
     ctx = json.loads(raw)
     guard = Guard(spec)
     state = _load_state(args, spec, ctx)
-    decision = guard.evaluate(ctx, state, args.msg_sender)
+    signer = args.msg_sender or ctx["sender"]
+    decision = guard.evaluate(ctx, state, signer)
     payload = {
                 "spec": spec["name"],
                 "policy_hash": guard.policy_hash,
@@ -120,17 +121,21 @@ def cmd_preflight(args) -> int:
                 "reason_text": guard.reason_text(decision.reason),
         "reserve_wei": decision.reserve_wei,
         "remaining_wei": decision.remaining_wei,
+        "signer": signer,
+        "signer_source": "--msg-sender" if args.msg_sender else "ctx.sender (assumed, not verified)",
+        "reference_enum": reference.OUR_TO_MIRROR.get(guard.reason_name(decision.reason)),
     }
     if args.rpc_url and args.sponsor:
         from . import preflight as preflight_checks
         from .rpc import Rpc
 
         rpc = Rpc(args.rpc_url)
-        preview = preflight_checks.sponsor_preview(rpc, ctx, args.sponsor)
         payload["environment"] = preflight_checks.check(
-            rpc, ctx, args.sponsor, sponsor_decision=preview
+            rpc, ctx, args.sponsor, guard_reason=guard.reason_name(decision.reason)
         )
-        payload["sponsor_preview_reason_code"] = preview
+        payload["sponsor_preview_enum_index"] = preflight_checks.sponsor_preview(
+            rpc, ctx, args.sponsor
+        )
     print(json.dumps(payload, indent=2))
     return 0 if decision.approved else 2
 

@@ -1,4 +1,10 @@
-web3>=7.0,<9
-eth-tester[py-evm]>=0.11
-py-solc-x>=2.0
-PyYAML>=6.0
+# Python 3.10 or newer (developed and tested on CPython 3.10.12).
+#
+# eth-tester and py-evm are published as pre-releases only, so they are pinned exactly.
+# A range such as "eth-tester>=0.11" makes pip refuse to install, because pip will not
+# pick a pre-release to satisfy a range.
+web3==8.0.0
+eth-tester[py-evm]==0.14.0b1
+py-evm==0.12.1b1
+py-solc-x==2.1.0
+PyYAML>=5.4,<7

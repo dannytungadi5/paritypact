@@ -18,7 +18,7 @@ contract and the guard report different hashes.
 
 ```
 $ python -m paritypact fuzz --cases 10000 --seed 136 --out evidence/fuzz-summary-cohort-136.json
-10000 cases, seed 136, 54.98s
+10000 cases, seed 136, 57.85s
 mismatches: 0
 ```
 
@@ -29,37 +29,69 @@ or the reserved and remaining numbers.
 
 | Recipe | Cases | Approved | Declined | Mismatches |
 | --- | ---: | ---: | ---: | ---: |
-| valid_accept | 1062 | 1062 | 0 | 0 |
-| target_not_allowed | 708 | 0 | 708 | 0 |
-| selector_wrong | 708 | 0 | 708 | 0 |
-| gas_limit_at_cap | 708 | 708 | 0 | 0 |
-| gas_limit_over_cap | 708 | 0 | 708 | 0 |
-| gas_price_at_cap | 531 | 531 | 0 | 0 |
-| gas_price_over_cap | 531 | 0 | 531 | 0 |
-| quota_exhausted | 708 | 0 | 708 | 0 |
-| quota_exact | 531 | 531 | 0 | 0 |
-| quota_one_wei_short | 531 | 0 | 531 | 0 |
-| expired | 708 | 0 | 708 | 0 |
-| sender_mismatch | 442 | 0 | 442 | 0 |
-| wrong_chain | 354 | 0 | 354 | 0 |
-| multi_call | 265 | 0 | 265 | 0 |
-| empty_calls | 177 | 0 | 177 | 0 |
-| short_calldata | 265 | 0 | 265 | 0 |
-| mixed_random | 709 | 53 | 656 | 0 |
-| mixed_random_expired | 354 | 0 | 354 | 0 |
+| valid_accept | 930 | 930 | 0 | 0 |
+| target_not_allowed | 620 | 0 | 620 | 0 |
+| selector_wrong | 620 | 0 | 620 | 0 |
+| gas_limit_at_cap | 620 | 620 | 0 | 0 |
+| gas_limit_over_cap | 620 | 0 | 620 | 0 |
+| gas_price_at_cap | 465 | 465 | 0 | 0 |
+| gas_price_over_cap | 465 | 0 | 465 | 0 |
+| quota_exhausted | 620 | 0 | 620 | 0 |
+| quota_exact | 465 | 465 | 0 | 0 |
+| quota_one_wei_short | 465 | 0 | 465 | 0 |
+| expired | 620 | 0 | 620 | 0 |
+| sender_mismatch | 388 | 0 | 388 | 0 |
+| wrong_chain | 310 | 0 | 310 | 0 |
+| multi_call | 233 | 0 | 233 | 0 |
+| empty_calls | 155 | 0 | 155 | 0 |
+| short_calldata | 233 | 0 | 233 | 0 |
+| default_quota_exhausted | 465 | 0 | 465 | 0 |
+| registered_zero | 310 | 0 | 310 | 0 |
+| nonzero_value | 465 | 0 | 465 | 0 |
+| mixed_random | 621 | 22 | 599 | 0 |
+| mixed_random_expired | 310 | 0 | 310 | 0 |
 
-Reasons reached across the run: Approved 2885, QuotaExhausted 1289, SelectorNotAllowed 1093,
-PolicyInactive 1062, TargetNotAllowed 1043, GasLimitTooHigh 751, GasPriceTooHigh 552,
-NotSingleCall 471, SenderMismatch 442, WrongChain 412.
+Reasons reached across the run: Approved 2502, GasLimitTooHigh 643, GasPriceTooHigh 476, NonZeroValue 573, NotSingleCall 418, PolicyInactive 930, QuotaExhausted 1888, SelectorNotAllowed 909, SenderMismatch 388, TargetNotAllowed 914, WrongChain 359.
 
 The second spec, a different policy with three allowlist entries, a 15 gwei price cap and a
-shared default quota, passes the same test:
+shared default quota for senders that are not listed, passes the same test:
 
 ```
 $ python -m paritypact fuzz --spec spec/example-b-mint-mirror.yaml --cases 10000 --seed 2026
-10000 cases, seed 2026, 60.13s
+10000 cases, seed 2026, 65.72s
 mismatches: 0
 ```
+
+| Recipe | Cases | Approved | Declined | Mismatches |
+| --- | ---: | ---: | ---: | ---: |
+| valid_accept | 889 | 889 | 0 | 0 |
+| target_not_allowed | 593 | 0 | 593 | 0 |
+| selector_wrong | 593 | 0 | 593 | 0 |
+| gas_limit_at_cap | 593 | 593 | 0 | 0 |
+| gas_limit_over_cap | 593 | 0 | 593 | 0 |
+| gas_price_at_cap | 444 | 444 | 0 | 0 |
+| gas_price_over_cap | 444 | 0 | 444 | 0 |
+| quota_exhausted | 593 | 0 | 593 | 0 |
+| quota_exact | 444 | 444 | 0 | 0 |
+| quota_one_wei_short | 444 | 0 | 444 | 0 |
+| expired | 593 | 0 | 593 | 0 |
+| sender_mismatch | 370 | 0 | 370 | 0 |
+| wrong_chain | 296 | 0 | 296 | 0 |
+| multi_call | 222 | 0 | 222 | 0 |
+| empty_calls | 148 | 0 | 148 | 0 |
+| short_calldata | 222 | 0 | 222 | 0 |
+| default_quota_accept | 444 | 444 | 0 | 0 |
+| default_quota_exhausted | 444 | 0 | 444 | 0 |
+| registered_zero | 296 | 0 | 296 | 0 |
+| nonzero_value | 444 | 0 | 444 | 0 |
+| mixed_random | 595 | 4 | 591 | 0 |
+| mixed_random_expired | 296 | 0 | 296 | 0 |
+
+Reasons reached across the run: Approved 2818, GasLimitTooHigh 600, GasPriceTooHigh 454, NonZeroValue 552, NotSingleCall 396, PolicyInactive 889, QuotaExhausted 1792, SelectorNotAllowed 917, SenderMismatch 370, TargetNotAllowed 851, WrongChain 361.
+
+The second spec is the one that exercises the default quota, because its default is non-zero.
+`default_quota_accept` sends an unlisted sender to the contract, which must fall back to
+`DEFAULT_QUOTA_WEI` exactly as the guard does.
 
 ### The harness can fail
 
@@ -68,9 +100,9 @@ each on a 400-case run (seed 7):
 
 | Injected fault | Mismatches found |
 | --- | ---: |
-| quota comparison `<` becomes `<=` | 21 |
-| gas cap comparison `>` becomes `>=` | 71 |
-| gas price cap comparison `>` becomes `>=` | 37 |
+| quota comparison `<` becomes `<=` | 19 |
+| gas cap comparison `>` becomes `>=` | 82 |
+| gas price cap comparison `>` becomes `>=` | 31 |
 
 The injected runs exit non-zero. `tests/test_injection.py` keeps this honest.
 
@@ -111,7 +143,7 @@ The same context with `gasLimit` 300001:
 | Layer | Answer |
 | --- | --- |
 | ParityPact guard (off chain, before signing) | `GasLimitTooHigh` (code 7) |
-| ChallengeSponsor `checkPayment` (live `eth_call`) | `GasLimitTooHigh` |
+| ChallengeSponsor `checkPayment` (live `eth_call`) | mirror index 8, which maps to `GasLimitTooHigh` |
 | Transaction sent | none |
 | Nonce spent | none. Account A's nonce went from 2 to 3 because of the accepted transaction above, not because of this one |
 
@@ -121,7 +153,8 @@ against `maxFeePerGas` 10000000000 wei, 409991470572000000000 wei locked for the
 pending exit.
 
 Evidence: `evidence/boundary.json` (both contexts, both decisions) and
-`evidence/boundary-declined-preflight.json` (the full preflight output).
+`evidence/boundary-declined-preflight.json` (the full preflight output, including the
+sponsor-versus-guard comparison).
 
 ---
 
@@ -153,7 +186,7 @@ environment variable named on the command line and never prints, logs or stores 
 ## Reproduce
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt          # Python 3.10 or newer
 python -m paritypact generate
 python -m paritypact fuzz --cases 10000 --seed 136
 python -m paritypact fuzz --cases 400 --seed 7 --inject gas_cap_off_by_one   # must fail

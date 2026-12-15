@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional
 from eth_abi import decode as abi_decode, encode as abi_encode
 from eth_utils import keccak
 
-from . import evm
+from . import evm, reference
 from .rpc import Rpc, RpcError
 
 REGISTRY = "0x6971878d08a820dcd2ac83a879752788ade4f6c5"
@@ -28,7 +28,7 @@ def check(
     ctx: Dict[str, Any],
     sponsor: str,
     registry: str = REGISTRY,
-    sponsor_decision: Optional[str] = None,
+    guard_reason: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Run the preconditions. Each entry says pass, fail, or unknown."""
     checks: List[Dict[str, Any]] = []
@@ -87,18 +87,28 @@ def check(
     except (RpcError, ValueError) as error:
         add("sponsor_not_exiting", None, f"unreadable: {error}")
 
-    if sponsor_decision is not None:
-        add(
-            "sponsor_agrees_with_guard",
-            True,
-            f"the deployed sponsor's own preview says {sponsor_decision}",
-        )
+    if guard_reason is not None:
+        index = sponsor_preview(rpc, ctx, sponsor)
+        if index is None:
+            add(
+                "sponsor_agrees_with_guard",
+                None,
+                "the deployed sponsor exposes no checkPayment, so there is nothing to compare",
+            )
+        else:
+            theirs = reference.from_mirror(index)
+            add(
+                "sponsor_agrees_with_guard",
+                theirs == guard_reason,
+                f"sponsor preview is enum index {index}, which maps to {theirs}; "
+                f"the guard said {guard_reason}",
+            )
 
     failed = [entry for entry in checks if entry["pass"] is False]
     return {"checks": checks, "all_pass": not failed, "failed": [entry["check"] for entry in failed]}
 
 
-def sponsor_preview(rpc: Rpc, ctx: Dict[str, Any], sponsor: str) -> Optional[str]:
+def sponsor_preview(rpc: Rpc, ctx: Dict[str, Any], sponsor: str) -> Optional[int]:
     """Ask a deployed sponsor for its own decision, if it exposes one."""
     data = "0x" + (
         CHECKPAYMENT_SELECTOR + abi_encode([evm.PAYMENT_CONTEXT_TYPE], [evm.ctx_tuple(ctx)])
@@ -108,4 +118,4 @@ def sponsor_preview(rpc: Rpc, ctx: Dict[str, Any], sponsor: str) -> Optional[str
     except (RpcError, ValueError):
         return None
     decision = abi_decode(["uint8"], raw)[0]
-    return str(decision)
+    return int(decision)

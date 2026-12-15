@@ -41,9 +41,13 @@ on the first disagreement.
 ## Reproduce it offline, in one command
 
 ```bash
-pip install -r requirements.txt          # web3, eth-tester, py-solc-x, pyyaml
+pip install -r requirements.txt          # Python 3.10 or newer; see the note below
 python -m paritypact fuzz --cases 10000 --seed 136
 ```
+
+`requirements.txt` pins `eth-tester` and `py-evm` to exact pre-release versions. Both are
+published as pre-releases only, so a range like `eth-tester>=0.11` makes pip refuse the
+install. Tested on CPython 3.10.12 in a clean virtualenv.
 
 That compiles `contracts/ParityPactSponsorCohort136.sol` with solc, deploys it into an
 in-process EVM, generates 10,000 `PaymentContext`s from `spec/cohort-136.yaml`, asks the
@@ -76,6 +80,11 @@ Four things, and nothing else:
 A quota is spent as `gasLimit * maxFeePerGas`, the worst case the contract can see before
 execution. Settlement charges the real `gasUsed * effectiveGasPrice`.
 
+One rule is not configurable: a sponsored call must carry no native value. Both artifacts
+refuse it with the same code, because a payer should never pay for a transfer nobody approved.
+That check is compiled in, so it does not appear in the spec and does not change the policy
+hash.
+
 `spec/example-b-mint-mirror.yaml` is a second, deliberately different policy: three
 allowlist entries with three different gas caps across two targets, a 15 gwei price cap, a
 shared default quota, a different deadline. Nothing in the compiler knows about the first
@@ -87,20 +96,33 @@ Both artifacts carry the same table, in the same order. The contract returns the
 `checkPayment()` and returns `false` from `willPay` for anything but code 0, so a decline
 never reverts and an `eth_call` preview always gives a clean answer.
 
-| Code | Reason | Check |
-| --- | --- | --- |
-| 0 | `Approved` | nothing failed |
-| 1 | `PolicyInactive` | the expiry latch is set, or the guard sees the deadline passed |
-| 2 | `WrongChain` | `ctx.chainId` is not the spec's chain |
-| 3 | `SenderMismatch` | `ctx.sender` is not the account signing |
-| 4 | `NotSingleCall` | the transaction carries more or fewer than one call |
-| 5 | `TargetNotAllowed` | the call target is not on the allowlist |
-| 6 | `SelectorNotAllowed` | the target is allowlisted but this selector is not |
-| 7 | `GasLimitTooHigh` | `ctx.gasLimit` is above the cap for that entry |
-| 8 | `GasPriceTooHigh` | `ctx.maxFeePerGas` is above the spec's price cap |
-| 9 | `QuotaExhausted` | the sender's quota cannot cover `gasLimit * maxFeePerGas` |
+| Code | Reason | Check | Mirror index in `scripts/boundary.py` |
+| --- | --- | --- | --- |
+| 0 | `Approved` | nothing failed | 0 |
+| 1 | `PolicyInactive` | the expiry latch is set, or the guard sees the deadline passed | 1 (`Paused`, a best fit, expiry coverage unverified) |
+| 2 | `WrongChain` | `ctx.chainId` is not the spec's chain | 2 |
+| 3 | `SenderMismatch` | `ctx.sender` is not the verified signing account | 3 |
+| 4 | `NotSingleCall` | the transaction carries more or fewer than one call | 4 |
+| 5 | `TargetNotAllowed` | the call target is not on the allowlist | 5 |
+| 6 | `SelectorNotAllowed` | the target is allowlisted but this selector is not | 7 |
+| 7 | `GasLimitTooHigh` | `ctx.gasLimit` is above the cap for that entry | 8 |
+| 8 | `GasPriceTooHigh` | `ctx.maxFeePerGas` is above the spec's price cap | none |
+| 9 | `QuotaExhausted` | the sender's quota cannot cover `gasLimit * maxFeePerGas` | 9 |
+| 10 | `NonZeroValue` | the call carries native value | 6 |
+| 11 | `MalformedContext` | the context is not a well formed `PaymentContext` | none |
 
-## Two design decisions that keep the policy deterministic
+The mirror is our own transcription of the decisions the deployed reference sponsor returns,
+in `scripts/boundary.py`; it is not an enum published by Pharos. Two of our codes have no
+counterpart there: `GasPriceTooHigh`, because that sponsor leaves price to the registry, and
+`MalformedContext`, because a malformed context cannot be ABI encoded and never reaches a
+contract. The preflight output prints the mirror index next to our code so the difference is
+visible instead of implied.
+
+The guard requires the signing account as a mandatory argument and refuses a context whose
+`sender` is not that account. It cannot verify a signature itself, so the caller must pass an
+account it has already authenticated; that assumption is the one thing the guard trusts.
+
+## Three design decisions that keep the policy deterministic
 
 **Expiry does not read the clock.** Pharos asks a policy not to read `block.timestamp`,
 `block.number` or `blockhash`, so that every node reaches the same decision. ParityPact
@@ -111,6 +133,13 @@ the deadline and the `expire()` transaction, and that is the safe direction to b
 
 **Quota is written per sender.** `willPay` touches `remainingWei[msg.sender]` and nothing
 else, so two senders never conflict and a busy payer is not serialised by one hot slot.
+
+**A default quota needs a marker, not a zero.** A spec can grant every unlisted sender the
+same quota. A mapping cannot tell "not set" from "set to zero", so the contract keeps
+`quotaTouched[sender]` and returns `remainingWei[sender]` once set, `DEFAULT_QUOTA_WEI`
+otherwise. The guard applies the same rule from the spec's `default_wei`. A sender listed
+with zero stays at zero, which is a different case from a sender nobody listed, and the
+fuzzer tests both.
 
 ## The differential fuzzer
 
@@ -130,6 +159,9 @@ built from recipes, so the edges are guaranteed to be covered rather than hoped 
 | `target_not_allowed`, `selector_wrong`, `short_calldata` | allowlist and selector matching |
 | `quota_exhausted` | a sender with no quota, and a sender with one wei |
 | `sender_mismatch`, `wrong_chain`, `multi_call`, `empty_calls` | context sanity |
+| `default_quota_accept`, `default_quota_exhausted` | a sender nobody configured: the contract must fall back to the spec's default quota exactly like the guard, and refuse once the reservation passes it |
+| `registered_zero` | a sender the spec lists with zero quota, which must not inherit the default |
+| `nonzero_value` | a call that carries native value |
 | `valid_accept` | an ordinary sponsored call |
 | `mixed_random`, `mixed_random_expired` | unconstrained mixes, to catch what the recipes miss |
 
@@ -138,9 +170,9 @@ generated guard prove it does:
 
 | Injected fault | Result on a 400-case run |
 | --- | --- |
-| `quota_off_by_one` (`<` becomes `<=`) | 21 mismatches |
-| `gas_cap_off_by_one` (`>` becomes `>=`) | 71 mismatches |
-| `price_cap_off_by_one` (`>` becomes `>=`) | 37 mismatches |
+| `quota_off_by_one` (`<` becomes `<=`) | 19 mismatches |
+| `gas_cap_off_by_one` (`>` becomes `>=`) | 82 mismatches |
+| `price_cap_off_by_one` (`>` becomes `>=`) | 31 mismatches |
 
 A clean run reports `mismatches: 0`; an injected one exits non-zero.
 
@@ -172,8 +204,9 @@ where each one lives here:
 | sponsor funded | `preflight.check()`: registry locked balance reported |
 | sponsor gas-price cap | `preflight.check()`: registry cap compared with `maxFeePerGas` |
 | dry run / preview | `checkPayment()` on the contract, `python -m paritypact preflight` off chain |
-| value must be zero | deliberately out of scope: the spec carries four policies, not five. A sponsored transaction's `value` is paid by the sender, not the payer |
+| value must be zero | contract and guard, as a fixed rule that is compiled in rather than configured in the spec |
 | voucher in `payerData` | deliberately out of scope: the spec has no voucher field, and `willPay` never reads `payerData` |
+| malformed input | guard only: a context that cannot be parsed is a `MalformedContext` decline, never an exception |
 
 ## What this does not claim
 

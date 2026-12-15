@@ -23,6 +23,8 @@ SELECTOR_NOT_ALLOWED = 6
 GAS_LIMIT_TOO_HIGH = 7
 GAS_PRICE_TOO_HIGH = 8
 QUOTA_EXHAUSTED = 9
+NON_ZERO_VALUE = 10
+MALFORMED_CONTEXT = 11
 
 REASON_NAMES = {
     0: "Approved",
@@ -35,18 +37,22 @@ REASON_NAMES = {
     7: "GasLimitTooHigh",
     8: "GasPriceTooHigh",
     9: "QuotaExhausted",
+    10: "NonZeroValue",
+    11: "MalformedContext",
 }
 REASON_TEXT = {
     0: "the policy allows this transaction",
     1: "the policy is closed: the expiry latch is set, or the deadline has passed",
     2: "ctx.chainId is not the chain the spec targets",
-    3: "ctx.sender is not the account signing the transaction",
+    3: "ctx.sender is not the verified signing account",
     4: "a sponsored transaction must carry exactly one call",
     5: "the call target is not on the allowlist",
     6: "the target is allowlisted but this selector is not",
     7: "ctx.gasLimit exceeds the gas cap for this entry",
     8: "ctx.maxFeePerGas exceeds the spec gas-price cap",
     9: "the sender quota cannot cover gasLimit * maxFeePerGas",
+    10: "a sponsored call must not carry native value",
+    11: "the context is not a well formed PaymentContext",
 }
 
 # target -> {selector: max_gas_limit}
@@ -90,7 +96,7 @@ def _selector(data):
     return int.from_bytes(raw[:4], "big")
 
 
-def evaluate(ctx, state, msg_sender=None):
+def evaluate(ctx, state, msg_sender):
     """Decide one PaymentContext exactly as the compiled contract would.
 
     ctx        the same fields the node puts in PaymentContext, as a dict:
@@ -98,15 +104,23 @@ def evaluate(ctx, state, msg_sender=None):
                effective_priority_fee_per_gas, calls[{to, value, data}], payer_data
     state      what the guard can read from chain: .expired, .now, .remaining_wei
                (address int -> wei), .default_wei
-    msg_sender the account that will sign; defaults to ctx['sender']
+    msg_sender the account that will sign, already verified by the caller. Required:
 
     Returns (reason_code, reserve_wei, remaining_wei). reason_code 0 is the only
-    approval; any other value is a decline and must stop signing.
+    approval; any other value is a decline and must stop signing. A malformed
+    context is a decline (MalformedContext), never an exception.
     """
+    try:
+        return _evaluate(ctx, state, msg_sender)
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+        return (MALFORMED_CONTEXT, 0, 0)
+
+
+def _evaluate(ctx, state, msg_sender):
     sender = _addr(ctx["sender"])
-    if msg_sender is None:
-        msg_sender = sender
     remaining = state.remaining_wei.get(sender, state.default_wei)
+    if msg_sender is None:
+        return (SENDER_MISMATCH, 0, remaining)
 
     if state.expired or int(state.now) >= EXPIRES_AT:
         return (POLICY_INACTIVE, 0, remaining)
@@ -122,6 +136,8 @@ def evaluate(ctx, state, msg_sender=None):
     entry = ALLOWLIST.get(_addr(call["to"]))
     if entry is None:
         return (TARGET_NOT_ALLOWED, 0, remaining)
+    if int(call.get("value", 0) or 0) != 0:
+        return (NON_ZERO_VALUE, 0, remaining)
     selector = _selector(call.get("data"))
     if selector is None or selector not in entry:
         return (SELECTOR_NOT_ALLOWED, 0, remaining)

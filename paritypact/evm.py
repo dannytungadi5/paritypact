@@ -79,25 +79,28 @@ def compile_contract(spec: Dict[str, Any], source: Optional[str] = None) -> Dict
     }
 
 
-def _num(value: Any, maximum: int = UINT256_MAX) -> int:
+def _num(value: Any, field: str, maximum: int = UINT256_MAX) -> int:
     """The shared validator, so the encoder never silently truncates a number."""
-    return to_uint(value, "context", maximum)
+    return to_uint(value, field, maximum)
 
 
 def ctx_tuple(ctx: Dict[str, Any]) -> Tuple:
     """The PaymentContext struct, as web3 wants it."""
     return (
-        _num(ctx["chain_id"]),
+        _num(ctx["chain_id"], "chain_id"),
         to_checksum_address(ctx["sender"]),
-        _num(ctx["nonce"], UINT64_MAX),
-        _num(ctx["gas_limit"], UINT64_MAX),
-        _num(ctx["max_fee_per_gas"]),
+        _num(ctx["nonce"], "nonce", UINT64_MAX),
+        _num(ctx["gas_limit"], "gas_limit", UINT64_MAX),
+        _num(ctx["max_fee_per_gas"], "max_fee_per_gas"),
         # Python keys are snake_case; the ABI field is effectivePriorityFeePerGas.
-        _num(ctx.get("effective_priority_fee_per_gas", ctx.get("effectivePriorityFeePerGas", 0))),
+        _num(
+            ctx.get("effective_priority_fee_per_gas", ctx.get("effectivePriorityFeePerGas", 0)),
+            "effective_priority_fee_per_gas",
+        ),
         [
             (
                 to_checksum_address(call["to"]),
-                _num(call.get("value", 0)),
+                _num(call.get("value", 0), "value"),
                 _hex_bytes(call.get("data", "0x")),
             )
             for call in ctx["calls"]

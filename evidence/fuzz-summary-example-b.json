@@ -12,7 +12,7 @@
   "approved": 2901,
   "denied": 7099,
   "contract_engine": "solc 0.8.20 + eth-tester (py-evm), eth_call",
-  "duration_seconds": 61.19,
+  "duration_seconds": 61.34,
   "by_category": [
     {
       "category": "valid_accept",

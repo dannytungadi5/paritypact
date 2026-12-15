@@ -9,17 +9,6 @@ from typing import Any
 UINT64_MAX = 2**64 - 1
 UINT256_MAX = 2**256 - 1
 
-FIELD_MAXIMUMS = {
-    "chain_id": UINT256_MAX,
-    "nonce": UINT64_MAX,
-    "gas_limit": UINT64_MAX,
-    "max_fee_per_gas": UINT256_MAX,
-    "max_priority_fee_per_gas": UINT256_MAX,
-    "effective_priority_fee_per_gas": UINT256_MAX,
-    "value": UINT256_MAX,
-    "now": UINT256_MAX,
-    "remaining_wei": UINT256_MAX,
-}
 
 
 def to_uint(value: Any, field: str, maximum: int = UINT256_MAX) -> int:

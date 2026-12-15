@@ -66,11 +66,14 @@ def sign(
     access_list: Sequence[Dict[str, Any]] = (),
 ) -> Dict[str, Any]:
     """Return {raw, hash, sender} for a sponsored transaction."""
-    # The signer refuses anything the guard or the encoder would refuse.
-    chain_id = to_uint(chain_id, "chain_id")
+    # The 0x53 envelope carries these five as unsigned 64-bit fields, which is narrower than
+    # the sponsor's PaymentContext (uint256 for chainId and both fee fields). The signer holds
+    # the envelope to the envelope's rule; the guard and the encoder hold the context to the
+    # ABI's rule. value stays uint256 because it is not one of the five.
+    chain_id = to_uint(chain_id, "chain_id", UINT64_MAX)
     nonce = to_uint(nonce, "nonce", UINT64_MAX)
-    max_priority_fee_per_gas = to_uint(max_priority_fee_per_gas, "max_priority_fee_per_gas")
-    max_fee_per_gas = to_uint(max_fee_per_gas, "max_fee_per_gas")
+    max_priority_fee_per_gas = to_uint(max_priority_fee_per_gas, "max_priority_fee_per_gas", UINT64_MAX)
+    max_fee_per_gas = to_uint(max_fee_per_gas, "max_fee_per_gas", UINT64_MAX)
     gas_limit = to_uint(gas_limit, "gas_limit", UINT64_MAX)
     value = to_uint(value, "value")
 

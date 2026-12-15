@@ -111,7 +111,14 @@ class SignerValidationTests(unittest.TestCase):
         )
         key = "0x" + "11" * 32
         sign(key, **base)  # in range
-        for override in ({"nonce": 2**64}, {"gas_limit": 2**64}, {"max_fee_per_gas": 2**256}, {"value": 2**256}):
+        for override in (
+            {"nonce": 2**64},
+            {"gas_limit": 2**64},
+            {"chain_id": 2**64},
+            {"max_fee_per_gas": 2**64},
+            {"max_priority_fee_per_gas": 2**64},
+            {"value": 2**256},
+        ):
             with self.assertRaises(ValueError, msg=str(override)):
                 sign(key, **{**base, **override})
 

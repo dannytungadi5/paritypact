@@ -44,8 +44,8 @@ contract ParityPactSponsorExampleBMintMirror is ISponsor {
     }
 
     /// @notice keccak256 of the canonical spec. The generated guard embeds the same value.
-    bytes32 public constant POLICY_HASH = 0xe89ebd8adb545be0bc3c5f41b203d2ea3ca9d23fb3bece269b69bc032b63149f;
-    string public constant GENERATOR_VERSION = "1.1.0";
+    bytes32 public constant POLICY_HASH = 0xba730c247fc46a2eb6150409f3bbb1c52d92f76ea81a726beb03db4a66b50342;
+    string public constant GENERATOR_VERSION = "1.2.0";
 
     uint256 public constant CHAIN_ID = 688689;
     uint256 public constant MAX_GAS_PRICE_WEI = 15000000000;
@@ -124,6 +124,11 @@ contract ParityPactSponsorExampleBMintMirror is ISponsor {
         remainingWei[sender] = remaining;
         quotaTouched[sender] = true;
         emit QuotaSet(sender, remaining);
+    }
+
+    /// @notice ERC-165. True for the ERC-165 interface and for the ISponsor interface.
+    function supportsInterface(bytes4 interfaceId) external pure returns (bool) {
+        return interfaceId == 0x01ffc9a7 || interfaceId == 0x1e0cf379;
     }
 
     /// @notice Quota a sender has left: their own value once set, otherwise the spec default.

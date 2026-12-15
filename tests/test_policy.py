@@ -126,6 +126,35 @@ class InputFormatTests(unittest.TestCase):
             self.assertEqual(guard.reason_name(decision.reason), "SenderMismatch", signer)
 
 
+class RangeTests(unittest.TestCase):
+    def test_numbers_outside_the_abi_range_are_refused(self):
+        spec = specmod.normalize(DEFAULT_SPEC)
+        guard = Guard(spec)
+        state = ChainState.initial(spec, now=1_800_000_000)
+        cases = []
+        for field, value in (
+            ("gas_limit", 2**64),
+            ("max_fee_per_gas", 2**256),
+            ("chain_id", -1),
+        ):
+            case = ctx(UNLISTED)
+            case[field] = value
+            cases.append(case)
+        case = ctx(UNLISTED)
+        case["calls"][0]["value"] = 2**256
+        cases.append(case)
+        for case in cases:
+            decision = guard.evaluate(case, state, UNLISTED)
+            self.assertEqual(guard.reason_name(decision.reason), "MalformedContext", case)
+
+    def test_the_wrapper_requires_a_signer(self):
+        spec = specmod.normalize(DEFAULT_SPEC)
+        guard = Guard(spec)
+        state = ChainState.initial(spec, now=1_800_000_000)
+        with self.assertRaises(TypeError):
+            guard.evaluate(ctx(UNLISTED), state)
+
+
 class MalformedTests(unittest.TestCase):
     def test_malformed_context_is_a_decline_not_an_exception(self):
         spec = specmod.normalize(DEFAULT_SPEC)

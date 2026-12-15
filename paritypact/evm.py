@@ -78,12 +78,24 @@ def compile_contract(spec: Dict[str, Any], source: Optional[str] = None) -> Dict
     }
 
 
-def _num(value: Any) -> int:
-    """An int from a JSON int, a decimal string or a 0x-prefixed hex string."""
+UINT256_MAX = 2**256 - 1
+UINT64_MAX = 2**64 - 1
+
+
+def _num(value: Any, maximum: int = UINT256_MAX) -> int:
+    """An int from a JSON int, a decimal string or a 0x-prefixed hex string.
+
+    Raises ValueError when the value cannot be encoded in the ABI type it belongs to, the
+    same rule the guard applies, so the encoder never silently truncates.
+    """
     if isinstance(value, int) and not isinstance(value, bool):
-        return value
-    text = str(value).strip()
-    return int(text, 16) if text.lower().startswith("0x") else int(text, 10)
+        result = value
+    else:
+        text = str(value).strip()
+        result = int(text, 16) if text.lower().startswith("0x") else int(text, 10)
+    if result < 0 or result > maximum:
+        raise ValueError(f"out of range for the ABI type: {value!r}")
+    return result
 
 
 def ctx_tuple(ctx: Dict[str, Any]) -> Tuple:
@@ -91,10 +103,11 @@ def ctx_tuple(ctx: Dict[str, Any]) -> Tuple:
     return (
         _num(ctx["chain_id"]),
         to_checksum_address(ctx["sender"]),
-        _num(ctx["nonce"]),
-        _num(ctx["gas_limit"]),
+        _num(ctx["nonce"], UINT64_MAX),
+        _num(ctx["gas_limit"], UINT64_MAX),
         _num(ctx["max_fee_per_gas"]),
-        _num(ctx.get("effective_priority_fee_per_gas", 0)),
+        # Python keys are snake_case; the ABI field is effectivePriorityFeePerGas.
+        _num(ctx.get("effective_priority_fee_per_gas", ctx.get("effectivePriorityFeePerGas", 0))),
         [
             (
                 to_checksum_address(call["to"]),

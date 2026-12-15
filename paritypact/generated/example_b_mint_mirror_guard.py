@@ -6,8 +6,8 @@ the Solidity contract in contracts/ParityPactSponsorExampleBMintMirror.sol.
 """
 
 POLICY_NAME = "example-b-mint-mirror"
-POLICY_HASH = "0xe89ebd8adb545be0bc3c5f41b203d2ea3ca9d23fb3bece269b69bc032b63149f"
-GENERATOR_VERSION = "1.1.0"
+POLICY_HASH = "0xba730c247fc46a2eb6150409f3bbb1c52d92f76ea81a726beb03db4a66b50342"
+GENERATOR_VERSION = "1.2.0"
 CHAIN_ID = 688689
 MAX_GAS_PRICE_WEI = 15000000000
 DEFAULT_MAX_GAS_LIMIT = 120000
@@ -79,20 +79,30 @@ def _addr(value):
     return int(text, 16)
 
 
-def _uint(value, field):
-    """A number as an int. Accepts a JSON int, a decimal string or 0x-prefixed hex."""
+UINT256_MAX = 2**256 - 1
+UINT64_MAX = 2**64 - 1
+
+
+def _uint(value, field, maximum=UINT256_MAX):
+    """A number as an int, checked against the ABI type it will be encoded as.
+
+    Accepts a JSON int, a decimal string or a 0x-prefixed hex string. Anything that
+    does not fit the field's ABI type is MalformedContext, because the node could
+    never encode it."""
     if isinstance(value, bool):
         raise ValueError(field)
     if isinstance(value, int):
-        return value
-    if isinstance(value, str):
+        result = value
+    elif isinstance(value, str):
         text = value.strip()
         if not text:
             raise ValueError(field)
-        if text.lower().startswith("0x"):
-            return int(text, 16)
-        return int(text, 10)
-    raise ValueError(field)
+        result = int(text, 16) if text.lower().startswith("0x") else int(text, 10)
+    else:
+        raise ValueError(field)
+    if result < 0 or result > maximum:
+        raise ValueError(field)
+    return result
 
 
 def _selector(data):
@@ -161,12 +171,14 @@ def _evaluate(ctx, state, msg_sender):
     if selector is None or selector not in entry:
         return (SELECTOR_NOT_ALLOWED, 0, remaining)
     gas_cap = entry[selector]
-    if _uint(ctx["gas_limit"], "gas_limit") > gas_cap:
+    if _uint(ctx["gas_limit"], "gas_limit", UINT64_MAX) > gas_cap:
         return (GAS_LIMIT_TOO_HIGH, 0, remaining)
     if _uint(ctx["max_fee_per_gas"], "max_fee_per_gas") > MAX_GAS_PRICE_WEI:
         return (GAS_PRICE_TOO_HIGH, 0, remaining)
 
-    reserve = _uint(ctx["gas_limit"], "gas_limit") * _uint(ctx["max_fee_per_gas"], "max_fee_per_gas")
+    reserve = _uint(ctx["gas_limit"], "gas_limit", UINT64_MAX) * _uint(
+        ctx["max_fee_per_gas"], "max_fee_per_gas"
+    )
     if remaining == 0 or remaining < reserve:
         return (QUOTA_EXHAUSTED, reserve, remaining)
     return (APPROVED, reserve, remaining)

@@ -65,6 +65,15 @@ class ArtifactTests(unittest.TestCase):
             specmod.normalize({"version": 1, "name": "bad", "chain_id": 1, "policy": {"allowlist": []}})
 
 
+class InterfaceTests(unittest.TestCase):
+    def test_generated_contract_answers_erc165(self):
+        spec = specmod.load(SPECS[0])
+        chain = evm.LocalChain(spec)
+        self.assertTrue(chain.contract.functions.supportsInterface(bytes.fromhex("01ffc9a7")).call())
+        self.assertTrue(chain.contract.functions.supportsInterface(bytes.fromhex("1e0cf379")).call())
+        self.assertFalse(chain.contract.functions.supportsInterface(bytes.fromhex("ffffffff")).call())
+
+
 class VersionBindingTests(unittest.TestCase):
     def test_hash_binds_the_generator_version(self):
         import paritypact

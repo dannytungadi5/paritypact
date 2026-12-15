@@ -152,12 +152,17 @@ def main() -> int:
         "target": REFERENCE_APP,
         "spec": spec["name"],
         "policy_hash": guard.policy_hash,
-        "sender": sender,
-        "nonce": nonce,
-        "gas_price_wei": gas_price,
-        "remaining_budget_wei_before": str(remaining),
-        "boundaries": results,
         "broadcast": bool(args.broadcast),
+        # Everything in this block was read before anything was signed. Nothing later is
+        # allowed to rewrite these numbers.
+        "captured_at_broadcast": {
+            "captured_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "sender": sender,
+            "nonce": nonce,
+            "gas_price_wei": gas_price,
+            "remaining_budget_wei": str(remaining),
+            "boundaries": results,
+        },
     }
 
     if args.broadcast:
@@ -203,6 +208,13 @@ def main() -> int:
             gas_used = hexint(receipt["gasUsed"])
             effective = hexint(receipt["effectiveGasPrice"])
             evidence["outcome"] = "INCLUDED"
+            # Read after the transaction landed, in the block it landed in.
+            evidence["re_read_after_inclusion"] = {
+                "read_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                "block": block,
+                "sender_balance_wei": str(balance_after),
+                "remaining_budget_wei": str(remaining_after),
+            }
             evidence["tx"] = {
                 "hash": receipt["transactionHash"],
                 "block": block,

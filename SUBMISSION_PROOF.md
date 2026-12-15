@@ -7,12 +7,28 @@ Every number below comes from a run that is in `evidence/` and can be repeated w
 command next to it. Nothing here was measured twice or rounded up.
 
 Policy under test: `spec/cohort-136.yaml`
-Policy hash: `0xd2178a6fd049e50e541c9ba98901a1d2a5fa1a8bee392f20c2ecdb79874e5c37`
-Generator version: `1.1.0`, which is bound into the hash. The same value is embedded in
+Policy hash: `0x5231b06281f57b87b3014bc0182a617c4fdc67a6e5555f8295dd2fc2403e8639`
+Generator version `1.2.0`, bound into that hash. The same value is embedded in
 `contracts/ParityPactSponsorCohort136.sol` and in `paritypact/generated/cohort_136_guard.py`,
-and the fuzz harness refuses to run if the deployed contract and the guard report different
-hashes. Two artifacts from different compiler versions therefore cannot share a hash, even
-when the spec text is identical.
+and the harness refuses to run when the contract and the guard report different hashes.
+
+## What is proven where, and what is not
+
+Three different things, kept apart on purpose.
+
+**On chain**, the receipts prove the sponsored-transaction mechanism itself: a type `0x53`
+transaction with ChallengeSponsor as the payer, a sender balance delta of zero, and a fee
+attributed from the receipt. They also show that the guard's decision for that exact context
+matched the deployed sponsor's own preview.
+
+**Offline**, the generated ParityPact contract and the generated guard are compared case by
+case in a local EVM. That is where parity is proven: same spec, two artifacts,
+9,568 and 9,586 comparison cases, zero disagreements.
+
+**Not proven, and not claimed:** a ParityPact-generated sponsor has never acted as a payer on
+Atlantic. It has no locked balance in SponsorRegistry and was never allowlisted, because Track
+2 does not need one. Every on-chain receipt here belongs to ChallengeSponsor, not to a contract
+ParityPact generated.
 
 ---
 
@@ -20,85 +36,87 @@ when the spec text is identical.
 
 ```
 $ python -m paritypact fuzz --cases 10000 --seed 136 --out evidence/fuzz-summary-cohort-136.json
-10000 cases, seed 136, 57.91s
+10000 cases, seed 136, 55.47s
 mismatches: 0
 ```
 
-Every case is one `PaymentContext`, decided twice: once by the Python guard, once by the
-compiled Solidity contract through `eth_call` in a local EVM (solc 0.8.20 + eth-tester /
-py-evm). A case counts as a mismatch if the two disagree about the decision, the reason code,
-or the reserved and remaining numbers.
+Of those 10,000 cases, **9,568 are parity cases** (the guard and the
+compiled contract are both asked and compared) and **432 are guard-only**
+contexts that cannot exist on chain: an empty signer, and numbers outside the ABI range. The
+guard-only cases check the guard's own refusal and are never counted as comparisons.
+
+A parity case counts as a mismatch if the two artifacts disagree about the decision, the reason
+code, or the reserved and remaining numbers.
 
 | Recipe | Cases | Approved | Declined | Mismatches |
 | --- | ---: | ---: | ---: | ---: |
-| valid_accept | 882 | 882 | 0 | 0 |
-| target_not_allowed | 588 | 0 | 588 | 0 |
-| selector_wrong | 588 | 0 | 588 | 0 |
-| gas_limit_at_cap | 588 | 588 | 0 | 0 |
-| gas_limit_over_cap | 588 | 0 | 588 | 0 |
-| gas_price_at_cap | 441 | 441 | 0 | 0 |
-| gas_price_over_cap | 441 | 0 | 441 | 0 |
-| quota_exhausted | 588 | 0 | 588 | 0 |
-| quota_exact | 441 | 441 | 0 | 0 |
-| quota_one_wei_short | 441 | 0 | 441 | 0 |
-| expired | 588 | 0 | 588 | 0 |
-| sender_mismatch | 368 | 0 | 368 | 0 |
-| wrong_chain | 294 | 0 | 294 | 0 |
-| multi_call | 221 | 0 | 221 | 0 |
-| empty_calls | 147 | 0 | 147 | 0 |
-| short_calldata | 221 | 0 | 221 | 0 |
-| default_quota_exhausted | 441 | 0 | 441 | 0 |
-| registered_zero | 294 | 0 | 294 | 0 |
-| nonzero_value | 441 | 0 | 441 | 0 |
-| hex_numeric | 294 | 294 | 0 | 0 |
-| empty_signer | 221 | 0 | 221 | 0 |
-| mixed_random | 590 | 20 | 570 | 0 |
-| mixed_random_expired | 294 | 0 | 294 | 0 |
+| valid_accept | 863 | 863 | 0 | 0 |
+| target_not_allowed | 576 | 0 | 576 | 0 |
+| selector_wrong | 576 | 0 | 576 | 0 |
+| gas_limit_at_cap | 576 | 576 | 0 | 0 |
+| gas_limit_over_cap | 576 | 0 | 576 | 0 |
+| gas_price_at_cap | 432 | 432 | 0 | 0 |
+| gas_price_over_cap | 432 | 0 | 432 | 0 |
+| quota_exhausted | 576 | 0 | 576 | 0 |
+| quota_exact | 432 | 432 | 0 | 0 |
+| quota_one_wei_short | 432 | 0 | 432 | 0 |
+| expired | 576 | 0 | 576 | 0 |
+| sender_mismatch | 360 | 0 | 360 | 0 |
+| wrong_chain | 288 | 0 | 288 | 0 |
+| multi_call | 216 | 0 | 216 | 0 |
+| empty_calls | 144 | 0 | 144 | 0 |
+| short_calldata | 216 | 0 | 216 | 0 |
+| default_quota_exhausted | 432 | 0 | 432 | 0 |
+| registered_zero | 288 | 0 | 288 | 0 |
+| nonzero_value | 432 | 0 | 432 | 0 |
+| hex_numeric | 288 | 288 | 0 | 0 |
+| empty_signer | 216 | 0 | 216 | 0 |
+| out_of_range | 216 | 0 | 216 | 0 |
+| mixed_random | 576 | 20 | 556 | 0 |
+| mixed_random_expired | 281 | 0 | 281 | 0 |
 
-Reasons reached across the run: Approved 2666, GasLimitTooHigh 610, GasPriceTooHigh 452, NonZeroValue 539, NotSingleCall 398, PolicyInactive 882, QuotaExhausted 1793, SelectorNotAllowed 861, SenderMismatch 589, TargetNotAllowed 870, WrongChain 340.
+Reasons reached across the run: Approved 2611, GasLimitTooHigh 597, GasPriceTooHigh 442, MalformedContext 216, NonZeroValue 532, NotSingleCall 390, PolicyInactive 857, QuotaExhausted 1756, SelectorNotAllowed 844, SenderMismatch 576, TargetNotAllowed 844, WrongChain 335.
 
 The second spec, a different policy with three allowlist entries, a 15 gwei price cap and a
-shared default quota for senders that are not listed, passes the same test:
+shared default quota for senders that are not listed:
 
 ```
 $ python -m paritypact fuzz --spec spec/example-b-mint-mirror.yaml --cases 10000 --seed 2026
-10000 cases, seed 2026, 63.82s
+10000 cases, seed 2026, 60.89s
 mismatches: 0
 ```
 
+9,586 parity cases, 414 guard-only, 0 mismatches.
+
 | Recipe | Cases | Approved | Declined | Mismatches |
 | --- | ---: | ---: | ---: | ---: |
-| valid_accept | 845 | 845 | 0 | 0 |
-| target_not_allowed | 563 | 0 | 563 | 0 |
-| selector_wrong | 563 | 0 | 563 | 0 |
-| gas_limit_at_cap | 563 | 563 | 0 | 0 |
-| gas_limit_over_cap | 563 | 0 | 563 | 0 |
-| gas_price_at_cap | 423 | 423 | 0 | 0 |
-| gas_price_over_cap | 423 | 0 | 423 | 0 |
-| quota_exhausted | 563 | 0 | 563 | 0 |
-| quota_exact | 423 | 423 | 0 | 0 |
-| quota_one_wei_short | 423 | 0 | 423 | 0 |
-| expired | 563 | 0 | 563 | 0 |
-| sender_mismatch | 352 | 0 | 352 | 0 |
-| wrong_chain | 282 | 0 | 282 | 0 |
-| multi_call | 211 | 0 | 211 | 0 |
-| empty_calls | 141 | 0 | 141 | 0 |
-| short_calldata | 211 | 0 | 211 | 0 |
-| default_quota_accept | 423 | 423 | 0 | 0 |
-| default_quota_exhausted | 423 | 0 | 423 | 0 |
-| registered_zero | 282 | 0 | 282 | 0 |
-| nonzero_value | 423 | 0 | 423 | 0 |
-| hex_numeric | 282 | 282 | 0 | 0 |
-| empty_signer | 211 | 0 | 211 | 0 |
-| mixed_random | 563 | 3 | 560 | 0 |
-| mixed_random_expired | 281 | 0 | 281 | 0 |
+| valid_accept | 828 | 828 | 0 | 0 |
+| target_not_allowed | 552 | 0 | 552 | 0 |
+| selector_wrong | 552 | 0 | 552 | 0 |
+| gas_limit_at_cap | 552 | 552 | 0 | 0 |
+| gas_limit_over_cap | 552 | 0 | 552 | 0 |
+| gas_price_at_cap | 414 | 414 | 0 | 0 |
+| gas_price_over_cap | 414 | 0 | 414 | 0 |
+| quota_exhausted | 552 | 0 | 552 | 0 |
+| quota_exact | 414 | 414 | 0 | 0 |
+| quota_one_wei_short | 414 | 0 | 414 | 0 |
+| expired | 552 | 0 | 552 | 0 |
+| sender_mismatch | 345 | 0 | 345 | 0 |
+| wrong_chain | 276 | 0 | 276 | 0 |
+| multi_call | 207 | 0 | 207 | 0 |
+| empty_calls | 138 | 0 | 138 | 0 |
+| short_calldata | 207 | 0 | 207 | 0 |
+| default_quota_accept | 414 | 414 | 0 | 0 |
+| default_quota_exhausted | 414 | 0 | 414 | 0 |
+| registered_zero | 276 | 0 | 276 | 0 |
+| nonzero_value | 414 | 0 | 414 | 0 |
+| hex_numeric | 276 | 276 | 0 | 0 |
+| empty_signer | 207 | 0 | 207 | 0 |
+| out_of_range | 207 | 0 | 207 | 0 |
+| mixed_random | 552 | 3 | 549 | 0 |
+| mixed_random_expired | 271 | 0 | 271 | 0 |
 
-Reasons reached across the run: Approved 2962, GasLimitTooHigh 571, GasPriceTooHigh 433, NonZeroValue 530, NotSingleCall 378, PolicyInactive 844, QuotaExhausted 1705, SelectorNotAllowed 872, SenderMismatch 563, TargetNotAllowed 797, WrongChain 345.
-
-`hex_numeric` feeds the same context with numbers written as 0x-prefixed strings, and
-`empty_signer` is the one recipe the contract cannot answer, because a node never calls
-`willPay` as an empty address. Those cases are marked guard-only in the run and are not
-counted as parity cases.
+Reasons reached across the run: Approved 2901, GasLimitTooHigh 560, GasPriceTooHigh 423, MalformedContext 207, NonZeroValue 513, NotSingleCall 370, PolicyInactive 823, QuotaExhausted 1669, SelectorNotAllowed 858, SenderMismatch 552, TargetNotAllowed 786, WrongChain 338.
 
 ### The harness can fail
 
@@ -107,9 +125,9 @@ each on a 400-case run (seed 7):
 
 | Injected fault | Mismatches found |
 | --- | ---: |
-| quota comparison `<` becomes `<=` | 18 |
-| gas cap comparison `>` becomes `>=` | 78 |
-| gas price cap comparison `>` becomes `>=` | 29 |
+| quota comparison `<` becomes `<=` | 17 |
+| gas cap comparison `>` becomes `>=` | 75 |
+| gas price cap comparison `>` becomes `>=` | 28 |
 
 The injected runs exit non-zero. `tests/test_injection.py` keeps this honest.
 
@@ -119,8 +137,16 @@ The injected runs exit non-zero. `tests/test_injection.py` keeps this honest.
 
 ### 2a. Boundary accepted: `gasLimit` exactly at the cap
 
-The context was decided by the guard before signing, then signed and sent as a sponsored
-transaction. Nothing about the transaction changed between the decision and the signature.
+The context was decided by the guard before signing, then signed and sent. Nothing about the
+transaction changed between the decision and the signature.
+
+`evidence/boundary.json` keeps two blocks apart: `captured_at_broadcast`, read before anything
+was signed, and `re_read_after_inclusion`, read later in the block the transaction landed in. No
+field mixes the two.
+
+Captured before signing: sender `0xb0d09167bb230b315a38127f0bec0a041af764d3`, nonce 2,
+`maxFeePerGas` 10000000000 wei, remaining budget 20000000000000000 wei,
+guard decision `Approved`, sponsor preview `Approved`.
 
 | Field | Value |
 | --- | --- |
@@ -128,22 +154,19 @@ transaction. Nothing about the transaction changed between the decision and the 
 | Block | 34681937 |
 | Type | `0x53` (sponsored) |
 | Status | `0x1` |
-| Sender | `0xb0d09167bb230b315a38127f0bec0a041af764d3` (account A) |
 | Payer | `0xfa219F1493D5ee63cEbC266327E40F0A299D431B` (ChallengeSponsor) |
 | Call | `ReferenceApp.run(1)`, selector `0xa444f5e9` |
 | `gasLimit` | 300000, exactly the entry's cap |
 | `gasUsed` | 34266 |
 | `effectiveGasPrice` | 1000000000 wei |
 | Fee paid by the payer | 34266000000000 wei |
-| Sender balance before / after | 19951601000000000 / 19951601000000000 wei |
+| Sender balance, read after inclusion | 19951601000000000 wei |
 | Sender delta | **0 wei** |
 | `QuotaReserved` log | reserved 3000000000000000 wei, remaining 17000000000000000 wei |
+| Re-read at block 34681937 | remaining budget 17000000000000000 wei |
 
-Guard decision before signing: `Approved` (code 0). The deployed ChallengeSponsor's own
-`checkPayment` preview for the same context also said `Approved`. Both are in
-`evidence/boundary.json`, which also records that the transaction above was broadcast before
-the generator version was bound into the hash. The policy content is unchanged; only the hash
-domain moved.
+The transaction was broadcast before `POLICY_HASH` began binding the generator version. The spec
+is unchanged; only the hash domain moved. That is recorded in the evidence file.
 
 ### 2b. Boundary declined: `gasLimit` one above the cap, stopped before signing
 
@@ -156,14 +179,13 @@ The same context with `gasLimit` 300001:
 | Transaction sent | none |
 | Nonce spent | none. Account A's nonce moved from 2 to 3 because of the accepted transaction above, not because of this one |
 
-The guard's other preconditions were read live and all passed, so the decline is the policy
-and not the environment: sender activated, registry gas-price cap 20000000000 wei against
+The guard's other preconditions were read live and all passed, so the decline is the policy and
+not the environment: sender activated, registry gas-price cap 20000000000 wei against
 `maxFeePerGas` 10000000000 wei, locked balance reported, no pending exit.
 
-Evidence: `evidence/boundary.json` (both contexts, both decisions) and
-`evidence/boundary-declined-preflight.json` (the full preflight output, including the
-sponsor-versus-guard comparison, which uses a single preview read for both the printed index
-and the comparison).
+Evidence: `evidence/boundary.json` and `evidence/boundary-declined-preflight.json`. The preflight
+reads the sponsor preview once and uses that same read for both the printed index and the
+comparison.
 
 ---
 
@@ -180,16 +202,16 @@ and the comparison).
 | Sender delta | **0 wei** |
 | `QuotaReserved` | reserved 534770000000000 wei, remaining 9465230000000000 wei |
 
-The fee is attributed from the receipt itself, not from a shared vault balance: transaction
-type `0x53`, `gasUsed * effectiveGasPrice`, the sender's balance delta of exactly zero, and the
+The fee is attributed from the receipt itself, not from a shared vault balance: transaction type
+`0x53`, `gasUsed * effectiveGasPrice`, the sender's balance delta of exactly zero, and the
 sponsor's own `QuotaReserved` log in the same receipt. Evidence: `evidence/control-b.json`.
 
 ---
 
 ## What is not in this repository
 
-No private keys, no seed phrases, no funded addresses beyond the public A/B/C addresses that
-the challenge issued, no tokens, and no `.env`. `scripts/boundary.py` reads the key from an
+No private keys, no seed phrases, no funded addresses beyond the public A/B/C addresses the
+challenge issued, no tokens, and no `.env`. `scripts/boundary.py` reads the key from an
 environment variable named on the command line and never prints, logs or stores it.
 
 ## Reproduce

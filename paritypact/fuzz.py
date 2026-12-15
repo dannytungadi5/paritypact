@@ -36,7 +36,7 @@ GWEI = 1_000_000_000
 
 # Recipes whose context cannot exist on chain, so only the guard can be asked about them.
 # An empty signer is not an address the node would ever call willPay as.
-GUARD_ONLY = {"empty_signer"}
+GUARD_ONLY = {"empty_signer", "out_of_range"}
 
 # name, share of the run, the reason the recipe is built to produce
 RECIPES: Tuple[Tuple[str, int, str], ...] = (
@@ -62,6 +62,7 @@ RECIPES: Tuple[Tuple[str, int, str], ...] = (
     ("nonzero_value", 6, "NonZeroValue"),
     ("hex_numeric", 4, "Approved"),
     ("empty_signer", 3, "SenderMismatch"),
+    ("out_of_range", 3, "MalformedContext"),
     ("mixed_random", 8, "any"),
     ("mixed_random_expired", 4, "any"),
 )
@@ -223,6 +224,19 @@ class CaseBuilder:
             ctx["max_fee_per_gas"] = hex(ctx["max_fee_per_gas"])
             ctx["nonce"] = hex(ctx["nonce"])
             ctx["calls"][0]["value"] = hex(0)
+            return ctx, rich, "active"
+
+        if category == "out_of_range":
+            ctx = self._ctx(rich, [ok_call], rng.randint(21_000, cap), GWEI)
+            field = rng.choice(["gas_limit", "max_fee_per_gas", "chain_id", "value"])
+            if field == "gas_limit":
+                ctx["gas_limit"] = 2**64
+            elif field == "max_fee_per_gas":
+                ctx["max_fee_per_gas"] = 2**256
+            elif field == "chain_id":
+                ctx["chain_id"] = -1
+            else:
+                ctx["calls"][0]["value"] = 2**256
             return ctx, rich, "active"
 
         if category == "empty_signer":
@@ -455,11 +469,14 @@ def run(
             )
 
     duration = time.time() - started
+    guard_only_cases = sum(row["cases"] for name, row in by_category.items() if name in GUARD_ONLY)
     summary = {
         "spec": spec["name"],
         "spec_path": spec_path,
         "policy_hash": guard.policy_hash,
         "cases": len(plan),
+        "parity_cases": len(plan) - guard_only_cases,
+        "guard_only_cases": guard_only_cases,
         "seed": seed,
         "injected_fault": inject,
         "mismatches": len(mismatches),
@@ -505,8 +522,8 @@ def _injected_module(spec: Dict[str, Any], inject: str):
             "    if remaining == 0 or remaining <= reserve:",
         ),
         "gas_cap_off_by_one": (
-            '    if _uint(ctx["gas_limit"], "gas_limit") > gas_cap:',
-            '    if _uint(ctx["gas_limit"], "gas_limit") >= gas_cap:',
+            '    if _uint(ctx["gas_limit"], "gas_limit", UINT64_MAX) > gas_cap:',
+            '    if _uint(ctx["gas_limit"], "gas_limit", UINT64_MAX) >= gas_cap:',
         ),
         "price_cap_off_by_one": (
             '    if _uint(ctx["max_fee_per_gas"], "max_fee_per_gas") > MAX_GAS_PRICE_WEI:',

@@ -174,6 +174,7 @@ built from recipes, so the edges are guaranteed to be covered rather than hoped 
 | `nonzero_value` | a call that carries native value |
 | `hex_numeric` | the same context with numbers written as 0x-prefixed strings |
 | `empty_signer` | no verified signer at all (guard-only: a node never calls `willPay` as an empty address) |
+| `out_of_range` | numbers outside the ABI type, such as a `gasLimit` above 2^64 (guard-only: the node could not encode it) |
 | `valid_accept` | an ordinary sponsored call |
 | `mixed_random`, `mixed_random_expired` | unconstrained mixes, to catch what the recipes miss |
 
@@ -187,6 +188,20 @@ generated guard prove it does:
 | `price_cap_off_by_one` (`>` becomes `>=`) | 31 mismatches |
 
 A clean run reports `mismatches: 0`; an injected one exits non-zero.
+
+## What the evidence proves, and what it does not
+
+The receipts prove the sponsored-transaction mechanism: type `0x53`, ChallengeSponsor as the
+payer, a sender balance delta of zero, and a fee attributed from the receipt. They also show
+that the guard's decision for that exact context matched the deployed sponsor's preview.
+
+Parity itself is proven offline: the generated contract and the generated guard are compared
+case by case in a local EVM, 9,568 and 9,586 comparison cases across the two specs, zero
+disagreements.
+
+A ParityPact-generated sponsor has never acted as a payer on Atlantic. It holds no locked
+balance in SponsorRegistry and was never allowlisted, because Track 2 does not need one. Every
+on-chain receipt here belongs to ChallengeSponsor, not to a contract ParityPact generated.
 
 ## Evidence on Atlantic
 
@@ -206,6 +221,15 @@ A `PaymentContext` is plain JSON. Numbers may be JSON integers, decimal strings,
 0x-prefixed hex strings; the guard normalises all three. Addresses are 20-byte hex, checksummed
 or lowercase. Calldata and `payer_data` are 0x-prefixed hex. Anything else is refused with
 `MalformedContext` rather than raising, so a caller always gets a decision back.
+
+Numbers are checked against the ABI type they will be encoded as: `uint64` for `nonce` and
+`gas_limit`, `uint256` for the rest. Out of range is `MalformedContext`, never a truncation.
+Python keys are snake_case and the ABI field names are camelCase, so `effective_priority_fee_per_gas`
+in Python is `effectivePriorityFeePerGas` in `ISponsor`: same type, same position. Both spellings
+are accepted on input.
+
+The generated contract also answers ERC-165: true for `0x01ffc9a7` and for the ISponsor
+interface id `0x1e0cf379`, false for anything else.
 
 ## Preflight rule coverage
 

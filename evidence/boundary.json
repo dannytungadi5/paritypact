@@ -3,80 +3,90 @@
   "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
   "target": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
   "spec": "cohort-136",
-  "policy_hash": "0xd2178a6fd049e50e541c9ba98901a1d2a5fa1a8bee392f20c2ecdb79874e5c37",
-  "sender": "0xb0d09167bb230b315a38127f0bec0a041af764d3",
-  "nonce": 3,
-  "gas_price_wei": 10000000000,
-  "remaining_budget_wei_before": "17000000000000000",
-  "boundaries": {
-    "accepted": {
-      "ctx": {
-        "chain_id": 688689,
-        "sender": "0xb0d09167bb230b315a38127f0bec0a041af764d3",
-        "nonce": 3,
-        "gas_limit": 300000,
-        "max_fee_per_gas": 10000000000,
-        "effective_priority_fee_per_gas": 0,
-        "calls": [
-          {
-            "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
-            "value": 0,
-            "data": "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001"
-          }
-        ],
-        "payer_data": "0x"
+  "policy_hash": "0x5231b06281f57b87b3014bc0182a617c4fdc67a6e5555f8295dd2fc2403e8639",
+  "broadcast": true,
+  "captured_at_broadcast": {
+    "captured_at": "2026-12-15T13:55:47+0800 (before signing, block 34681936)",
+    "sender": "0xb0d09167bb230b315a38127f0bec0a041af764d3",
+    "nonce": 2,
+    "gas_price_wei": 10000000000,
+    "remaining_budget_wei": "20000000000000000",
+    "boundaries": {
+      "accepted": {
+        "ctx": {
+          "chain_id": 688689,
+          "sender": "0xb0d09167bb230b315a38127f0bec0a041af764d3",
+          "nonce": 2,
+          "gas_limit": 300000,
+          "max_fee_per_gas": 10000000000,
+          "effective_priority_fee_per_gas": 0,
+          "calls": [
+            {
+              "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+              "value": 0,
+              "data": "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001"
+            }
+          ],
+          "payer_data": "0x"
+        },
+        "guard": {
+          "approved": true,
+          "reason": "Approved",
+          "reason_code": 0,
+          "reason_text": "the policy allows this transaction",
+          "reserve_wei": "3000000000000000",
+          "remaining_wei": "20000000000000000"
+        },
+        "sponsor_preview": {
+          "decision": "Approved",
+          "mapped_reason": "Approved",
+          "reserve_wei": "3000000000000000",
+          "remaining_wei": "20000000000000000"
+        },
+        "agree": true
       },
-      "guard": {
-        "approved": true,
-        "reason": "Approved",
-        "reason_code": 0,
-        "reason_text": "the policy allows this transaction",
-        "reserve_wei": "3000000000000000",
-        "remaining_wei": "17000000000000000"
-      },
-      "sponsor_preview": {
-        "decision": "Approved",
-        "mapped_reason": "Approved",
-        "reserve_wei": "3000000000000000",
-        "remaining_wei": "17000000000000000"
-      },
-      "agree": true
-    },
-    "declined": {
-      "ctx": {
-        "chain_id": 688689,
-        "sender": "0xb0d09167bb230b315a38127f0bec0a041af764d3",
-        "nonce": 3,
-        "gas_limit": 300001,
-        "max_fee_per_gas": 10000000000,
-        "effective_priority_fee_per_gas": 0,
-        "calls": [
-          {
-            "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
-            "value": 0,
-            "data": "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001"
-          }
-        ],
-        "payer_data": "0x"
-      },
-      "guard": {
-        "approved": false,
-        "reason": "GasLimitTooHigh",
-        "reason_code": 7,
-        "reason_text": "ctx.gasLimit exceeds the gas cap for this entry",
-        "reserve_wei": "0",
-        "remaining_wei": "17000000000000000"
-      },
-      "sponsor_preview": {
-        "decision": "GasLimitTooHigh",
-        "mapped_reason": "GasLimitTooHigh",
-        "reserve_wei": "0",
-        "remaining_wei": "17000000000000000"
-      },
-      "agree": true
+      "declined": {
+        "ctx": {
+          "chain_id": 688689,
+          "sender": "0xb0d09167bb230b315a38127f0bec0a041af764d3",
+          "nonce": 2,
+          "gas_limit": 300001,
+          "max_fee_per_gas": 10000000000,
+          "effective_priority_fee_per_gas": 0,
+          "calls": [
+            {
+              "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+              "value": 0,
+              "data": "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001"
+            }
+          ],
+          "payer_data": "0x"
+        },
+        "guard": {
+          "approved": false,
+          "reason": "GasLimitTooHigh",
+          "reason_code": 7,
+          "reason_text": "ctx.gasLimit exceeds the gas cap for this entry",
+          "reserve_wei": "0",
+          "remaining_wei": "20000000000000000"
+        },
+        "sponsor_preview": {
+          "decision": "GasLimitTooHigh",
+          "mapped_reason": "GasLimitTooHigh",
+          "reserve_wei": "0",
+          "remaining_wei": "20000000000000000"
+        },
+        "agree": true
+      }
     }
   },
-  "broadcast": false,
+  "re_read_after_inclusion": {
+    "read_at": "2026-12-15T14:51:54+0800",
+    "block": 34681937,
+    "sender_balance_wei": "19951601000000000",
+    "remaining_budget_wei": "17000000000000000",
+    "note": "Read again later, in the block the transaction landed in. Kept separate from the broadcast-time block."
+  },
   "tx": {
     "hash": "0x3b70a9c7e724e46396d1eba70329b13070b69f641b608ee84c7a867d52e21e5c",
     "block": 34681937,
@@ -102,6 +112,5 @@
     ]
   },
   "outcome": "INCLUDED",
-  "tx_recorded_at": "block 34681937, broadcast before the generator-version binding was added to POLICY_HASH",
-  "note": "The tx below is the boundary that was actually broadcast. The policy content is unchanged (same spec); the hash moved because POLICY_HASH now binds the generator version."
+  "policy_hash_note": "The transaction was broadcast before POLICY_HASH began binding the generator version, and again before the last generator bump. The spec is unchanged; only the hash domain and the generator version moved."
 }

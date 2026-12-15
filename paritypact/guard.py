@@ -66,12 +66,8 @@ class Guard:
     def policy_hash(self) -> str:
         return self.module.POLICY_HASH
 
-    def evaluate(
-        self,
-        ctx: Dict[str, Any],
-        state: ChainState,
-        msg_sender: Optional[str] = None,
-    ) -> Decision:
+    def evaluate(self, ctx: Dict[str, Any], state: ChainState, msg_sender: str) -> Decision:
+        """Decide one context. `msg_sender` is required: pass the account you verified."""
         reason, reserve, remaining = self.module.evaluate(ctx, state, msg_sender)
         return Decision(int(reason), int(reserve), int(remaining))
 

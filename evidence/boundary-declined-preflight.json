@@ -1,6 +1,6 @@
 {
   "spec": "cohort-136",
-  "policy_hash": "0xc6af578f34b337858179e5b80897435593190d6eaf5458d9147d2ce241c944c0",
+  "policy_hash": "0xd2178a6fd049e50e541c9ba98901a1d2a5fa1a8bee392f20c2ecdb79874e5c37",
   "approved": false,
   "reason": "GasLimitTooHigh",
   "reason_code": 7,
@@ -39,7 +39,7 @@
       }
     ],
     "all_pass": true,
-    "failed": []
-  },
-  "sponsor_preview_enum_index": 8
+    "failed": [],
+    "sponsor_preview_enum_index": 8
+  }
 }

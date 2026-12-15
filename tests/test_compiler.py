@@ -65,6 +65,32 @@ class ArtifactTests(unittest.TestCase):
             specmod.normalize({"version": 1, "name": "bad", "chain_id": 1, "policy": {"allowlist": []}})
 
 
+class VersionBindingTests(unittest.TestCase):
+    def test_hash_binds_the_generator_version(self):
+        import paritypact
+
+        spec = specmod.load(SPECS[0])
+        before = specmod.policy_hash(spec)
+        old = paritypact.GENERATOR_VERSION
+        try:
+            paritypact.GENERATOR_VERSION = "9.9.9"
+            specmod.GENERATOR_VERSION = "9.9.9"
+            after = specmod.policy_hash(spec)
+        finally:
+            paritypact.GENERATOR_VERSION = old
+            specmod.GENERATOR_VERSION = old
+        self.assertNotEqual(before, after, "the same spec must not hash the same across compiler versions")
+        self.assertEqual(specmod.policy_hash(spec), before)
+
+    def test_both_artifacts_carry_the_generator_version(self):
+        import paritypact
+
+        spec = specmod.load(SPECS[0])
+        digest = specmod.policy_hash(spec)
+        self.assertIn(paritypact.GENERATOR_VERSION, compiler.emit_solidity(spec, digest))
+        self.assertIn(paritypact.GENERATOR_VERSION, compiler.emit_guard(spec, digest))
+
+
 class EncoderTests(unittest.TestCase):
     def test_signature_matches_a_known_transaction(self):
         """The Python signer reproduces the reference kit's transaction hash byte for byte."""

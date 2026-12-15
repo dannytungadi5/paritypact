@@ -44,7 +44,8 @@ contract ParityPactSponsorCohort136 is ISponsor {
     }
 
     /// @notice keccak256 of the canonical spec. The generated guard embeds the same value.
-    bytes32 public constant POLICY_HASH = 0xc6af578f34b337858179e5b80897435593190d6eaf5458d9147d2ce241c944c0;
+    bytes32 public constant POLICY_HASH = 0xd2178a6fd049e50e541c9ba98901a1d2a5fa1a8bee392f20c2ecdb79874e5c37;
+    string public constant GENERATOR_VERSION = "1.1.0";
 
     uint256 public constant CHAIN_ID = 688689;
     uint256 public constant MAX_GAS_PRICE_WEI = 20000000000;

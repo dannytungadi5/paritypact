@@ -34,6 +34,10 @@ EXTRAS = {
 
 GWEI = 1_000_000_000
 
+# Recipes whose context cannot exist on chain, so only the guard can be asked about them.
+# An empty signer is not an address the node would ever call willPay as.
+GUARD_ONLY = {"empty_signer"}
+
 # name, share of the run, the reason the recipe is built to produce
 RECIPES: Tuple[Tuple[str, int, str], ...] = (
     ("valid_accept", 12, "Approved"),
@@ -56,6 +60,8 @@ RECIPES: Tuple[Tuple[str, int, str], ...] = (
     ("default_quota_exhausted", 6, "QuotaExhausted"),
     ("registered_zero", 4, "QuotaExhausted"),
     ("nonzero_value", 6, "NonZeroValue"),
+    ("hex_numeric", 4, "Approved"),
+    ("empty_signer", 3, "SenderMismatch"),
     ("mixed_random", 8, "any"),
     ("mixed_random_expired", 4, "any"),
 )
@@ -209,6 +215,19 @@ class CaseBuilder:
             sender = self._addr(self.listed_zero[0]) if self.listed_zero else self._addr(self.zero)
             call = {"to": self.entry["target"], "data": self._data(self.entry["selector"])}
             return self._ctx(sender, [call], rng.randint(21_000, self.entry_cap), GWEI), sender, "active"
+
+        if category == "hex_numeric":
+            ctx = self._ctx(rich, [ok_call], rng.randint(21_000, cap), GWEI)
+            ctx["chain_id"] = hex(ctx["chain_id"])
+            ctx["gas_limit"] = hex(ctx["gas_limit"])
+            ctx["max_fee_per_gas"] = hex(ctx["max_fee_per_gas"])
+            ctx["nonce"] = hex(ctx["nonce"])
+            ctx["calls"][0]["value"] = hex(0)
+            return ctx, rich, "active"
+
+        if category == "empty_signer":
+            ctx = self._ctx(rich, [ok_call], rng.randint(21_000, cap), GWEI)
+            return ctx, "", "active"
 
         if category == "nonzero_value":
             call = {
@@ -379,8 +398,11 @@ def run(
         )
 
         decision = guard.evaluate(ctx, state, msg_sender)
-        contract_ok = chain.will_pay(ctx, msg_sender)
-        contract_reason, contract_reserve, contract_remaining = chain.check_payment(ctx, msg_sender)
+        if category in GUARD_ONLY:
+            contract_ok = contract_reason = contract_reserve = contract_remaining = None
+        else:
+            contract_ok = chain.will_pay(ctx, msg_sender)
+            contract_reason, contract_reserve, contract_remaining = chain.check_payment(ctx, msg_sender)
 
         bucket = by_category.setdefault(
             category, {"category": category, "cases": 0, "approved": 0, "denied": 0, "mismatches": 0}
@@ -395,14 +417,17 @@ def run(
             bucket["denied"] += 1
 
         problems = []
-        if contract_ok != decision.approved:
+        if category in GUARD_ONLY:
+            problems = []
+        elif contract_ok != decision.approved:
             problems.append("decision")
-        if contract_reason != decision.reason:
-            problems.append("reason")
-        if contract_reserve != decision.reserve_wei or contract_remaining != decision.remaining_wei:
-            problems.append("numbers")
-        if contract_ok != (contract_reason == 0):
-            problems.append("contract-internal")
+        if category not in GUARD_ONLY:
+            if contract_reason != decision.reason:
+                problems.append("reason")
+            if contract_reserve != decision.reserve_wei or contract_remaining != decision.remaining_wei:
+                problems.append("numbers")
+            if contract_ok != (contract_reason == 0):
+                problems.append("contract-internal")
 
         if problems:
             bucket["mismatches"] += 1
@@ -480,12 +505,12 @@ def _injected_module(spec: Dict[str, Any], inject: str):
             "    if remaining == 0 or remaining <= reserve:",
         ),
         "gas_cap_off_by_one": (
-            '    if int(ctx["gas_limit"]) > gas_cap:',
-            '    if int(ctx["gas_limit"]) >= gas_cap:',
+            '    if _uint(ctx["gas_limit"], "gas_limit") > gas_cap:',
+            '    if _uint(ctx["gas_limit"], "gas_limit") >= gas_cap:',
         ),
         "price_cap_off_by_one": (
-            '    if int(ctx["max_fee_per_gas"]) > MAX_GAS_PRICE_WEI:',
-            '    if int(ctx["max_fee_per_gas"]) >= MAX_GAS_PRICE_WEI:',
+            '    if _uint(ctx["max_fee_per_gas"], "max_fee_per_gas") > MAX_GAS_PRICE_WEI:',
+            '    if _uint(ctx["max_fee_per_gas"], "max_fee_per_gas") >= MAX_GAS_PRICE_WEI:',
         ),
     }
     if inject not in patches:

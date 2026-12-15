@@ -7,10 +7,12 @@ Every number below comes from a run that is in `evidence/` and can be repeated w
 command next to it. Nothing here was measured twice or rounded up.
 
 Policy under test: `spec/cohort-136.yaml`
-Policy hash: `0xc6af578f34b337858179e5b80897435593190d6eaf5458d9147d2ce241c944c0`
-The same hash is embedded in `contracts/ParityPactSponsorCohort136.sol` and in
-`paritypact/generated/cohort_136_guard.py`. The fuzz harness refuses to run if the deployed
-contract and the guard report different hashes.
+Policy hash: `0xd2178a6fd049e50e541c9ba98901a1d2a5fa1a8bee392f20c2ecdb79874e5c37`
+Generator version: `1.1.0`, which is bound into the hash. The same value is embedded in
+`contracts/ParityPactSponsorCohort136.sol` and in `paritypact/generated/cohort_136_guard.py`,
+and the fuzz harness refuses to run if the deployed contract and the guard report different
+hashes. Two artifacts from different compiler versions therefore cannot share a hash, even
+when the spec text is identical.
 
 ---
 
@@ -18,7 +20,7 @@ contract and the guard report different hashes.
 
 ```
 $ python -m paritypact fuzz --cases 10000 --seed 136 --out evidence/fuzz-summary-cohort-136.json
-10000 cases, seed 136, 57.85s
+10000 cases, seed 136, 57.91s
 mismatches: 0
 ```
 
@@ -29,69 +31,74 @@ or the reserved and remaining numbers.
 
 | Recipe | Cases | Approved | Declined | Mismatches |
 | --- | ---: | ---: | ---: | ---: |
-| valid_accept | 930 | 930 | 0 | 0 |
-| target_not_allowed | 620 | 0 | 620 | 0 |
-| selector_wrong | 620 | 0 | 620 | 0 |
-| gas_limit_at_cap | 620 | 620 | 0 | 0 |
-| gas_limit_over_cap | 620 | 0 | 620 | 0 |
-| gas_price_at_cap | 465 | 465 | 0 | 0 |
-| gas_price_over_cap | 465 | 0 | 465 | 0 |
-| quota_exhausted | 620 | 0 | 620 | 0 |
-| quota_exact | 465 | 465 | 0 | 0 |
-| quota_one_wei_short | 465 | 0 | 465 | 0 |
-| expired | 620 | 0 | 620 | 0 |
-| sender_mismatch | 388 | 0 | 388 | 0 |
-| wrong_chain | 310 | 0 | 310 | 0 |
-| multi_call | 233 | 0 | 233 | 0 |
-| empty_calls | 155 | 0 | 155 | 0 |
-| short_calldata | 233 | 0 | 233 | 0 |
-| default_quota_exhausted | 465 | 0 | 465 | 0 |
-| registered_zero | 310 | 0 | 310 | 0 |
-| nonzero_value | 465 | 0 | 465 | 0 |
-| mixed_random | 621 | 22 | 599 | 0 |
-| mixed_random_expired | 310 | 0 | 310 | 0 |
+| valid_accept | 882 | 882 | 0 | 0 |
+| target_not_allowed | 588 | 0 | 588 | 0 |
+| selector_wrong | 588 | 0 | 588 | 0 |
+| gas_limit_at_cap | 588 | 588 | 0 | 0 |
+| gas_limit_over_cap | 588 | 0 | 588 | 0 |
+| gas_price_at_cap | 441 | 441 | 0 | 0 |
+| gas_price_over_cap | 441 | 0 | 441 | 0 |
+| quota_exhausted | 588 | 0 | 588 | 0 |
+| quota_exact | 441 | 441 | 0 | 0 |
+| quota_one_wei_short | 441 | 0 | 441 | 0 |
+| expired | 588 | 0 | 588 | 0 |
+| sender_mismatch | 368 | 0 | 368 | 0 |
+| wrong_chain | 294 | 0 | 294 | 0 |
+| multi_call | 221 | 0 | 221 | 0 |
+| empty_calls | 147 | 0 | 147 | 0 |
+| short_calldata | 221 | 0 | 221 | 0 |
+| default_quota_exhausted | 441 | 0 | 441 | 0 |
+| registered_zero | 294 | 0 | 294 | 0 |
+| nonzero_value | 441 | 0 | 441 | 0 |
+| hex_numeric | 294 | 294 | 0 | 0 |
+| empty_signer | 221 | 0 | 221 | 0 |
+| mixed_random | 590 | 20 | 570 | 0 |
+| mixed_random_expired | 294 | 0 | 294 | 0 |
 
-Reasons reached across the run: Approved 2502, GasLimitTooHigh 643, GasPriceTooHigh 476, NonZeroValue 573, NotSingleCall 418, PolicyInactive 930, QuotaExhausted 1888, SelectorNotAllowed 909, SenderMismatch 388, TargetNotAllowed 914, WrongChain 359.
+Reasons reached across the run: Approved 2666, GasLimitTooHigh 610, GasPriceTooHigh 452, NonZeroValue 539, NotSingleCall 398, PolicyInactive 882, QuotaExhausted 1793, SelectorNotAllowed 861, SenderMismatch 589, TargetNotAllowed 870, WrongChain 340.
 
 The second spec, a different policy with three allowlist entries, a 15 gwei price cap and a
 shared default quota for senders that are not listed, passes the same test:
 
 ```
 $ python -m paritypact fuzz --spec spec/example-b-mint-mirror.yaml --cases 10000 --seed 2026
-10000 cases, seed 2026, 65.72s
+10000 cases, seed 2026, 63.82s
 mismatches: 0
 ```
 
 | Recipe | Cases | Approved | Declined | Mismatches |
 | --- | ---: | ---: | ---: | ---: |
-| valid_accept | 889 | 889 | 0 | 0 |
-| target_not_allowed | 593 | 0 | 593 | 0 |
-| selector_wrong | 593 | 0 | 593 | 0 |
-| gas_limit_at_cap | 593 | 593 | 0 | 0 |
-| gas_limit_over_cap | 593 | 0 | 593 | 0 |
-| gas_price_at_cap | 444 | 444 | 0 | 0 |
-| gas_price_over_cap | 444 | 0 | 444 | 0 |
-| quota_exhausted | 593 | 0 | 593 | 0 |
-| quota_exact | 444 | 444 | 0 | 0 |
-| quota_one_wei_short | 444 | 0 | 444 | 0 |
-| expired | 593 | 0 | 593 | 0 |
-| sender_mismatch | 370 | 0 | 370 | 0 |
-| wrong_chain | 296 | 0 | 296 | 0 |
-| multi_call | 222 | 0 | 222 | 0 |
-| empty_calls | 148 | 0 | 148 | 0 |
-| short_calldata | 222 | 0 | 222 | 0 |
-| default_quota_accept | 444 | 444 | 0 | 0 |
-| default_quota_exhausted | 444 | 0 | 444 | 0 |
-| registered_zero | 296 | 0 | 296 | 0 |
-| nonzero_value | 444 | 0 | 444 | 0 |
-| mixed_random | 595 | 4 | 591 | 0 |
-| mixed_random_expired | 296 | 0 | 296 | 0 |
+| valid_accept | 845 | 845 | 0 | 0 |
+| target_not_allowed | 563 | 0 | 563 | 0 |
+| selector_wrong | 563 | 0 | 563 | 0 |
+| gas_limit_at_cap | 563 | 563 | 0 | 0 |
+| gas_limit_over_cap | 563 | 0 | 563 | 0 |
+| gas_price_at_cap | 423 | 423 | 0 | 0 |
+| gas_price_over_cap | 423 | 0 | 423 | 0 |
+| quota_exhausted | 563 | 0 | 563 | 0 |
+| quota_exact | 423 | 423 | 0 | 0 |
+| quota_one_wei_short | 423 | 0 | 423 | 0 |
+| expired | 563 | 0 | 563 | 0 |
+| sender_mismatch | 352 | 0 | 352 | 0 |
+| wrong_chain | 282 | 0 | 282 | 0 |
+| multi_call | 211 | 0 | 211 | 0 |
+| empty_calls | 141 | 0 | 141 | 0 |
+| short_calldata | 211 | 0 | 211 | 0 |
+| default_quota_accept | 423 | 423 | 0 | 0 |
+| default_quota_exhausted | 423 | 0 | 423 | 0 |
+| registered_zero | 282 | 0 | 282 | 0 |
+| nonzero_value | 423 | 0 | 423 | 0 |
+| hex_numeric | 282 | 282 | 0 | 0 |
+| empty_signer | 211 | 0 | 211 | 0 |
+| mixed_random | 563 | 3 | 560 | 0 |
+| mixed_random_expired | 281 | 0 | 281 | 0 |
 
-Reasons reached across the run: Approved 2818, GasLimitTooHigh 600, GasPriceTooHigh 454, NonZeroValue 552, NotSingleCall 396, PolicyInactive 889, QuotaExhausted 1792, SelectorNotAllowed 917, SenderMismatch 370, TargetNotAllowed 851, WrongChain 361.
+Reasons reached across the run: Approved 2962, GasLimitTooHigh 571, GasPriceTooHigh 433, NonZeroValue 530, NotSingleCall 378, PolicyInactive 844, QuotaExhausted 1705, SelectorNotAllowed 872, SenderMismatch 563, TargetNotAllowed 797, WrongChain 345.
 
-The second spec is the one that exercises the default quota, because its default is non-zero.
-`default_quota_accept` sends an unlisted sender to the contract, which must fall back to
-`DEFAULT_QUOTA_WEI` exactly as the guard does.
+`hex_numeric` feeds the same context with numbers written as 0x-prefixed strings, and
+`empty_signer` is the one recipe the contract cannot answer, because a node never calls
+`willPay` as an empty address. Those cases are marked guard-only in the run and are not
+counted as parity cases.
 
 ### The harness can fail
 
@@ -100,9 +107,9 @@ each on a 400-case run (seed 7):
 
 | Injected fault | Mismatches found |
 | --- | ---: |
-| quota comparison `<` becomes `<=` | 19 |
-| gas cap comparison `>` becomes `>=` | 82 |
-| gas price cap comparison `>` becomes `>=` | 31 |
+| quota comparison `<` becomes `<=` | 18 |
+| gas cap comparison `>` becomes `>=` | 78 |
+| gas price cap comparison `>` becomes `>=` | 29 |
 
 The injected runs exit non-zero. `tests/test_injection.py` keeps this honest.
 
@@ -121,7 +128,7 @@ transaction. Nothing about the transaction changed between the decision and the 
 | Block | 34681937 |
 | Type | `0x53` (sponsored) |
 | Status | `0x1` |
-| Sender | `0xB0d09167Bb230b315A38127f0bec0a041Af764D3` (account A) |
+| Sender | `0xb0d09167bb230b315a38127f0bec0a041af764d3` (account A) |
 | Payer | `0xfa219F1493D5ee63cEbC266327E40F0A299D431B` (ChallengeSponsor) |
 | Call | `ReferenceApp.run(1)`, selector `0xa444f5e9` |
 | `gasLimit` | 300000, exactly the entry's cap |
@@ -132,9 +139,11 @@ transaction. Nothing about the transaction changed between the decision and the 
 | Sender delta | **0 wei** |
 | `QuotaReserved` log | reserved 3000000000000000 wei, remaining 17000000000000000 wei |
 
-Guard decision before signing: `Approved` (code 0), reserve 3000000000000000 wei, remaining
-20000000000000000 wei. The deployed ChallengeSponsor's own `checkPayment` preview for the same
-context also said `Approved`. Both are in `evidence/boundary.json`.
+Guard decision before signing: `Approved` (code 0). The deployed ChallengeSponsor's own
+`checkPayment` preview for the same context also said `Approved`. Both are in
+`evidence/boundary.json`, which also records that the transaction above was broadcast before
+the generator version was bound into the hash. The policy content is unchanged; only the hash
+domain moved.
 
 ### 2b. Boundary declined: `gasLimit` one above the cap, stopped before signing
 
@@ -145,16 +154,16 @@ The same context with `gasLimit` 300001:
 | ParityPact guard (off chain, before signing) | `GasLimitTooHigh` (code 7) |
 | ChallengeSponsor `checkPayment` (live `eth_call`) | mirror index 8, which maps to `GasLimitTooHigh` |
 | Transaction sent | none |
-| Nonce spent | none. Account A's nonce went from 2 to 3 because of the accepted transaction above, not because of this one |
+| Nonce spent | none. Account A's nonce moved from 2 to 3 because of the accepted transaction above, not because of this one |
 
 The guard's other preconditions were read live and all passed, so the decline is the policy
-and not the environment: sender activated (nonce 3), registry gas-price cap 20000000000 wei
-against `maxFeePerGas` 10000000000 wei, 409991470572000000000 wei locked for the sponsor, no
-pending exit.
+and not the environment: sender activated, registry gas-price cap 20000000000 wei against
+`maxFeePerGas` 10000000000 wei, locked balance reported, no pending exit.
 
 Evidence: `evidence/boundary.json` (both contexts, both decisions) and
 `evidence/boundary-declined-preflight.json` (the full preflight output, including the
-sponsor-versus-guard comparison).
+sponsor-versus-guard comparison, which uses a single preview read for both the printed index
+and the comparison).
 
 ---
 

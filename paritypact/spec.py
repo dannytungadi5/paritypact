@@ -13,6 +13,8 @@ from typing import Any, Dict
 import yaml
 from eth_utils import keccak
 
+from . import GENERATOR_VERSION
+
 ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 SELECTOR_RE = re.compile(r"^0x[0-9a-fA-F]{8}$")
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
@@ -122,5 +124,15 @@ def canonical_bytes(spec: Dict[str, Any]) -> bytes:
     return json.dumps(spec, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
+HASH_DOMAIN = b"paritypact/policy-hash/v1"
+
+
 def policy_hash(spec: Dict[str, Any]) -> str:
-    return "0x" + keccak(canonical_bytes(spec)).hex()
+    """Hash of the policy *and* the generator that compiled it.
+
+    Two artifacts built from the same spec by different compiler versions must not share a
+    hash: the policy text can stay the same while the emitted rules change. Binding the
+    generator version into the hash is what makes the parity check mean something.
+    """
+    material = HASH_DOMAIN + b"\x00" + GENERATOR_VERSION.encode() + b"\x00" + canonical_bytes(spec)
+    return "0x" + keccak(material).hex()

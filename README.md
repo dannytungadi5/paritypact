@@ -118,8 +118,13 @@ counterpart there: `GasPriceTooHigh`, because that sponsor leaves price to the r
 contract. The preflight output prints the mirror index next to our code so the difference is
 visible instead of implied.
 
+The checks run in this order, in both artifacts: `PolicyInactive`, `WrongChain`,
+`SenderMismatch`, `NotSingleCall`, `TargetNotAllowed`, `NonZeroValue`, `SelectorNotAllowed`,
+`GasLimitTooHigh`, `GasPriceTooHigh`, `QuotaExhausted`. Expiry is decided before identity, so a
+closed policy never depends on who is asking.
+
 The guard requires the signing account as a mandatory argument and refuses a context whose
-`sender` is not that account. It cannot verify a signature itself, so the caller must pass an
+`sender` is not that account, including an empty one. It cannot verify a signature itself, so the caller must pass an
 account it has already authenticated; that assumption is the one thing the guard trusts.
 
 ## Three design decisions that keep the policy deterministic
@@ -133,6 +138,11 @@ the deadline and the `expire()` transaction, and that is the safe direction to b
 
 **Quota is written per sender.** `willPay` touches `remainingWei[msg.sender]` and nothing
 else, so two senders never conflict and a busy payer is not serialised by one hot slot.
+
+**The hash covers the generator, not only the spec.** A spec can stay identical while the
+compiler that reads it changes what it emits, so `POLICY_HASH` is taken over the spec and the
+generator version together. Both artifacts carry the same `GENERATOR_VERSION` constant, and
+two artifacts built by different compiler versions can never collide on a hash.
 
 **A default quota needs a marker, not a zero.** A spec can grant every unlisted sender the
 same quota. A mapping cannot tell "not set" from "set to zero", so the contract keeps
@@ -162,6 +172,8 @@ built from recipes, so the edges are guaranteed to be covered rather than hoped 
 | `default_quota_accept`, `default_quota_exhausted` | a sender nobody configured: the contract must fall back to the spec's default quota exactly like the guard, and refuse once the reservation passes it |
 | `registered_zero` | a sender the spec lists with zero quota, which must not inherit the default |
 | `nonzero_value` | a call that carries native value |
+| `hex_numeric` | the same context with numbers written as 0x-prefixed strings |
+| `empty_signer` | no verified signer at all (guard-only: a node never calls `willPay` as an empty address) |
 | `valid_accept` | an ordinary sponsored call |
 | `mixed_random`, `mixed_random_expired` | unconstrained mixes, to catch what the recipes miss |
 
@@ -187,6 +199,13 @@ All of it is in `SUBMISSION_PROOF.md`, with the raw JSON under `evidence/`. In s
 * Boundary declined: the same context with `gasLimit` 300,001, stopped by the guard before
   signing. The deployed sponsor's own preview says the same thing, and no nonce was spent.
 * A clean control transaction from account B.
+
+## Context format
+
+A `PaymentContext` is plain JSON. Numbers may be JSON integers, decimal strings, or
+0x-prefixed hex strings; the guard normalises all three. Addresses are 20-byte hex, checksummed
+or lowercase. Calldata and `payer_data` are 0x-prefixed hex. Anything else is refused with
+`MalformedContext` rather than raising, so a caller always gets a decision back.
 
 ## Preflight rule coverage
 

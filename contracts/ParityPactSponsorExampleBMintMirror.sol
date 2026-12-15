@@ -44,7 +44,8 @@ contract ParityPactSponsorExampleBMintMirror is ISponsor {
     }
 
     /// @notice keccak256 of the canonical spec. The generated guard embeds the same value.
-    bytes32 public constant POLICY_HASH = 0xc7f0a81e4e85124900c906b7fdf8309f8e434fb92c7ccd441a33e02553f32ceb;
+    bytes32 public constant POLICY_HASH = 0xe89ebd8adb545be0bc3c5f41b203d2ea3ca9d23fb3bece269b69bc032b63149f;
+    string public constant GENERATOR_VERSION = "1.1.0";
 
     uint256 public constant CHAIN_ID = 688689;
     uint256 public constant MAX_GAS_PRICE_WEI = 15000000000;

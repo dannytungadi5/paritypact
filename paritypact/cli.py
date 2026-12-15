@@ -133,9 +133,6 @@ def cmd_preflight(args) -> int:
         payload["environment"] = preflight_checks.check(
             rpc, ctx, args.sponsor, guard_reason=guard.reason_name(decision.reason)
         )
-        payload["sponsor_preview_enum_index"] = preflight_checks.sponsor_preview(
-            rpc, ctx, args.sponsor
-        )
     print(json.dumps(payload, indent=2))
     return 0 if decision.approved else 2
 

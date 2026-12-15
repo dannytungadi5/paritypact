@@ -78,19 +78,27 @@ def compile_contract(spec: Dict[str, Any], source: Optional[str] = None) -> Dict
     }
 
 
+def _num(value: Any) -> int:
+    """An int from a JSON int, a decimal string or a 0x-prefixed hex string."""
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    text = str(value).strip()
+    return int(text, 16) if text.lower().startswith("0x") else int(text, 10)
+
+
 def ctx_tuple(ctx: Dict[str, Any]) -> Tuple:
     """The PaymentContext struct, as web3 wants it."""
     return (
-        int(ctx["chain_id"]),
+        _num(ctx["chain_id"]),
         to_checksum_address(ctx["sender"]),
-        int(ctx["nonce"]),
-        int(ctx["gas_limit"]),
-        int(ctx["max_fee_per_gas"]),
-        int(ctx.get("effective_priority_fee_per_gas", 0)),
+        _num(ctx["nonce"]),
+        _num(ctx["gas_limit"]),
+        _num(ctx["max_fee_per_gas"]),
+        _num(ctx.get("effective_priority_fee_per_gas", 0)),
         [
             (
                 to_checksum_address(call["to"]),
-                int(call.get("value", 0)),
+                _num(call.get("value", 0)),
                 _hex_bytes(call.get("data", "0x")),
             )
             for call in ctx["calls"]

@@ -87,8 +87,10 @@ def check(
     except (RpcError, ValueError) as error:
         add("sponsor_not_exiting", None, f"unreadable: {error}")
 
+    preview_index = None
     if guard_reason is not None:
         index = sponsor_preview(rpc, ctx, sponsor)
+        preview_index = index
         if index is None:
             add(
                 "sponsor_agrees_with_guard",
@@ -105,7 +107,12 @@ def check(
             )
 
     failed = [entry for entry in checks if entry["pass"] is False]
-    return {"checks": checks, "all_pass": not failed, "failed": [entry["check"] for entry in failed]}
+    return {
+        "checks": checks,
+        "all_pass": not failed,
+        "failed": [entry["check"] for entry in failed],
+        "sponsor_preview_enum_index": preview_index,
+    }
 
 
 def sponsor_preview(rpc: Rpc, ctx: Dict[str, Any], sponsor: str) -> Optional[int]:

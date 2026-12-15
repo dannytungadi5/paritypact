@@ -102,6 +102,30 @@ class SignerTests(unittest.TestCase):
         self.assertEqual(guard.reason_name(guard.evaluate(case, state, other).reason), "SenderMismatch")
 
 
+class InputFormatTests(unittest.TestCase):
+    def test_numbers_may_be_decimal_or_hex_strings(self):
+        spec = specmod.normalize(DEFAULT_SPEC)
+        guard = Guard(spec)
+        state = ChainState.initial(spec, now=1_800_000_000)
+        decimal = ctx(UNLISTED)
+        hexadecimal = ctx(UNLISTED)
+        for key in ("chain_id", "nonce", "gas_limit", "max_fee_per_gas"):
+            hexadecimal[key] = hex(hexadecimal[key])
+        hexadecimal["calls"][0]["value"] = "0x0"
+        self.assertEqual(
+            guard.reason_name(guard.evaluate(decimal, state, UNLISTED).reason),
+            guard.reason_name(guard.evaluate(hexadecimal, state, UNLISTED).reason),
+        )
+
+    def test_empty_signer_is_refused(self):
+        spec = specmod.normalize(DEFAULT_SPEC)
+        guard = Guard(spec)
+        state = ChainState.initial(spec, now=1_800_000_000)
+        for signer in (None, "", "   "):
+            decision = guard.evaluate(ctx(UNLISTED), state, signer)
+            self.assertEqual(guard.reason_name(decision.reason), "SenderMismatch", signer)
+
+
 class MalformedTests(unittest.TestCase):
     def test_malformed_context_is_a_decline_not_an_exception(self):
         spec = specmod.normalize(DEFAULT_SPEC)

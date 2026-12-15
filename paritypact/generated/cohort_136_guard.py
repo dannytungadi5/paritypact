@@ -6,7 +6,8 @@ the Solidity contract in contracts/ParityPactSponsorCohort136.sol.
 """
 
 POLICY_NAME = "cohort-136"
-POLICY_HASH = "0xc6af578f34b337858179e5b80897435593190d6eaf5458d9147d2ce241c944c0"
+POLICY_HASH = "0xd2178a6fd049e50e541c9ba98901a1d2a5fa1a8bee392f20c2ecdb79874e5c37"
+GENERATOR_VERSION = "1.1.0"
 CHAIN_ID = 688689
 MAX_GAS_PRICE_WEI = 20000000000
 DEFAULT_MAX_GAS_LIMIT = 300000
@@ -78,6 +79,22 @@ def _addr(value):
     return int(text, 16)
 
 
+def _uint(value, field):
+    """A number as an int. Accepts a JSON int, a decimal string or 0x-prefixed hex."""
+    if isinstance(value, bool):
+        raise ValueError(field)
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            raise ValueError(field)
+        if text.lower().startswith("0x"):
+            return int(text, 16)
+        return int(text, 10)
+    raise ValueError(field)
+
+
 def _selector(data):
     """First four bytes of calldata as an int, or None when the call is too short."""
     if data is None:
@@ -122,10 +139,12 @@ def _evaluate(ctx, state, msg_sender):
     if msg_sender is None:
         return (SENDER_MISMATCH, 0, remaining)
 
-    if state.expired or int(state.now) >= EXPIRES_AT:
+    if state.expired or _uint(state.now, "now") >= EXPIRES_AT:
         return (POLICY_INACTIVE, 0, remaining)
-    if int(ctx["chain_id"]) != CHAIN_ID:
+    if _uint(ctx["chain_id"], "chain_id") != CHAIN_ID:
         return (WRONG_CHAIN, 0, remaining)
+    if msg_sender is None or (isinstance(msg_sender, str) and not msg_sender.strip()):
+        return (SENDER_MISMATCH, 0, remaining)
     if sender != _addr(msg_sender):
         return (SENDER_MISMATCH, 0, remaining)
     calls = ctx["calls"]
@@ -136,18 +155,18 @@ def _evaluate(ctx, state, msg_sender):
     entry = ALLOWLIST.get(_addr(call["to"]))
     if entry is None:
         return (TARGET_NOT_ALLOWED, 0, remaining)
-    if int(call.get("value", 0) or 0) != 0:
+    if _uint(call.get("value", 0) or 0, "value") != 0:
         return (NON_ZERO_VALUE, 0, remaining)
     selector = _selector(call.get("data"))
     if selector is None or selector not in entry:
         return (SELECTOR_NOT_ALLOWED, 0, remaining)
     gas_cap = entry[selector]
-    if int(ctx["gas_limit"]) > gas_cap:
+    if _uint(ctx["gas_limit"], "gas_limit") > gas_cap:
         return (GAS_LIMIT_TOO_HIGH, 0, remaining)
-    if int(ctx["max_fee_per_gas"]) > MAX_GAS_PRICE_WEI:
+    if _uint(ctx["max_fee_per_gas"], "max_fee_per_gas") > MAX_GAS_PRICE_WEI:
         return (GAS_PRICE_TOO_HIGH, 0, remaining)
 
-    reserve = int(ctx["gas_limit"]) * int(ctx["max_fee_per_gas"])
+    reserve = _uint(ctx["gas_limit"], "gas_limit") * _uint(ctx["max_fee_per_gas"], "max_fee_per_gas")
     if remaining == 0 or remaining < reserve:
         return (QUOTA_EXHAUSTED, reserve, remaining)
     return (APPROVED, reserve, remaining)

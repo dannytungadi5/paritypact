@@ -1,0 +1,36 @@
+# ParityPact spec, the policy that runs the Pharos Atlantic cohort-136 wallets.
+#
+# Four things are configurable, and nothing else:
+#   1. allowlist    which (target, selector) pairs a sponsored call may reach, and the gas cap per pair
+#   2. gas          the global gas-price cap every sponsored transaction must respect
+#   3. quotas       how much upfront reservation each sender may spend
+#   4. expiry       when the policy stops sponsoring
+#
+# `python -m paritypact generate` turns this one file into
+#   contracts/ParityPactSponsor.sol            (on-chain willPay)
+#   paritypact/generated/cohort_136_guard.py   (off-chain preflight guard)
+# Both artifacts carry the same POLICY_HASH, so a decision can always be traced to this file.
+
+version: 1
+name: cohort-136
+chain_id: 688689
+
+policy:
+  allowlist:
+    - target: "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983"   # ReferenceApp
+      selector: "0xa444f5e9"                                    # run(uint256)
+      max_gas_limit: 300000
+
+  gas:
+    max_gas_limit: 300000          # default cap for allowlist entries without their own
+    max_gas_price_wei: 20000000000 # 20 gwei, the registry cap of the sponsoring vault
+
+  quotas:
+    default_wei: 0                 # senders that are not listed get nothing
+    per_sender:
+      "0xB0d09167Bb230b315A38127f0bec0a041Af764D3": 20000000000000000  # A 0.02 PROS
+      "0x6f079e465b5E2C1264556A5e896CB6b1aa4B1327": 10000000000000000  # B 0.01 PROS
+      "0xe0940288dB7ea5Fe59B0a5000444Dac08Bbe0C80": 0                  # C no quota
+
+  expiry:
+    expires_at_unix: 1798761600    # 2027-01-01T00:00:00Z

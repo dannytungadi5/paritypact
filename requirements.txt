@@ -1,0 +1,4 @@
+web3>=7.0,<9
+eth-tester[py-evm]>=0.11
+py-solc-x>=2.0
+PyYAML>=6.0

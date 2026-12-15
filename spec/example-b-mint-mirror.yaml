@@ -1,0 +1,35 @@
+# ParityPact spec, second, deliberately different policy.
+#
+# Nothing in the compiler knows about ReferenceApp or the cohort wallets. This file
+# proves the point: two allowlist entries on the same target with different gas caps,
+# a third target, a tighter gas-price cap, a shared default quota for senders that are
+# not named, and a different deadline.
+
+version: 1
+name: example-b-mint-mirror
+chain_id: 688689
+
+policy:
+  allowlist:
+    - target: "0x1111111111111111111111111111111111111111"   # mint()
+      selector: "0xa0712d68"
+      max_gas_limit: 250000
+    - target: "0x1111111111111111111111111111111111111111"   # claim(uint256)
+      selector: "0x379607f5"
+      max_gas_limit: 180000
+    - target: "0x2222222222222222222222222222222222222222"   # transfer(address,uint256)
+      selector: "0xa9059cbb"
+      max_gas_limit: 90000
+
+  gas:
+    max_gas_limit: 120000
+    max_gas_price_wei: 15000000000
+
+  quotas:
+    default_wei: 500000000000000      # 0.0005 PROS for any sender not listed below
+    per_sender:
+      "0x3333333333333333333333333333333333333333": 5000000000000000   # 0.005 PROS
+      "0x4444444444444444444444444444444444444444": 0
+
+  expiry:
+    expires_at_unix: 1830000000

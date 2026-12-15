@@ -1,0 +1,42 @@
+{
+  "spec": "cohort-136",
+  "policy_hash": "0xc6af578f34b337858179e5b80897435593190d6eaf5458d9147d2ce241c944c0",
+  "approved": false,
+  "reason": "GasLimitTooHigh",
+  "reason_code": 7,
+  "reason_text": "ctx.gasLimit exceeds the gas cap for this entry",
+  "reserve_wei": 0,
+  "remaining_wei": 17000000000000000,
+  "environment": {
+    "checks": [
+      {
+        "check": "sender_activated",
+        "pass": true,
+        "detail": "nonce 3, balance 19951601000000000 wei. A sender that has never received funds cannot send a sponsored transaction on this chain version."
+      },
+      {
+        "check": "sponsor_gas_price_cap",
+        "pass": true,
+        "detail": "registry cap 20000000000 wei vs maxFeePerGas 10000000000 wei. Above the cap the node rejects the transaction before inclusion."
+      },
+      {
+        "check": "sponsor_locked_balance",
+        "pass": true,
+        "detail": "409991470572000000000 wei locked for the sponsor. The chain's water level is higher than this number; a sponsor near it can be rejected with TX_SPONSOR_BELOW_WATER_LEVEL."
+      },
+      {
+        "check": "sponsor_not_exiting",
+        "pass": true,
+        "detail": "pending exit 0 wei, ready block 0. A sponsor that is exiting sponsors nothing new."
+      },
+      {
+        "check": "sponsor_agrees_with_guard",
+        "pass": true,
+        "detail": "the deployed sponsor's own preview says 8"
+      }
+    ],
+    "all_pass": true,
+    "failed": []
+  },
+  "sponsor_preview_reason_code": "8"
+}
